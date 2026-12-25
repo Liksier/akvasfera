@@ -1,0 +1,266 @@
+import * as THREE from 'three'
+import { TAU, curve, ribbon } from './parkGeometry'
+
+export const ivory = '#fff9ef',
+  ice = '#8df9ff',
+  azure = '#0ce6ff',
+  pink = '#ff39bb'
+const glass = '#105379',
+  steel = '#a2c7ce',
+  dark = '#254a67'
+
+export function extremeTower({ add, cylinder, ring, rod, shade, shadow }) {
+  const at = (y) => [-14, y, -6]
+  const orbit = (r, y, a) => [-14 + r * Math.sin(a), y, -6 + r * Math.cos(a)]
+  shade(-14, -6, 6)
+  shadow([at(0), at(19.5)], 4.5)
+  cylinder(at(8.8), 1.45, 17.6, glass, 'lacquer', 2.3)
+  for (let i = 0; i < 8; i++) {
+    const a = (TAU * i) / 8
+    rod(orbit(2.8, 0, a), orbit(1.76, 17.8, a), 0.135, ivory)
+    rod(orbit(2.32, 0, a + 0.3), orbit(1.58, 17.8, a + 0.3), 0.064, azure, 'light')
+  }
+  for (const y of [1.1, 5.25, 10.8, 14.1, 17.3]) {
+    shadow([at(y - 0.2), at(y + 0.2)], 6.8)
+    cylinder(at(y), 3.42, 0.46, ivory, 'shell', 3.23)
+    cylinder(at(y - 0.32), 3.18, 0.24, dark)
+    ring(at(y - 0.18), 3.32, 0.073, y < 14 ? azure : pink, 'light')
+    ring(at(y + 0.85), 3.3, 0.045, ivory)
+    for (let i = 0; i < 12; i++) {
+      const a = (TAU * i) / 12
+      rod(orbit(3.3, y, a), orbit(3.3, y + 0.85, a), 0.045, steel)
+    }
+  }
+  cylinder(at(18.5), 2, 2, glass, 'lacquer')
+  cylinder(at(19.36), 4.05, 0.4, ivory, 'shell', 3.35)
+  cylinder(at(19.73), 2.25, 0.38, glass, 'lacquer', 3.85)
+  ring(at(19.52), 4.04, 0.1, ice, 'light')
+  ring(at(21.1), 3.75, 0.085, azure, 'light', 0.35)
+  ring(at(21.1), 2.76, 0.067, pink, 'light', -0.37)
+  add(new THREE.SphereGeometry(1.25, 24, 16).translate(...at(20.8)), '#04cadb', 'lacquer')
+  ring(at(20.8), 1.3, 0.05, ice, 'light', 1.1)
+
+  function slide(coords, color, accent, radius, offsets = {}) {
+    const path = curve(coords)
+    const length = path.getLength()
+    add(new THREE.TubeGeometry(path, Math.ceil(length * 2), radius, 16), color, 'lacquer')
+    const samples = path.getSpacedPoints(Math.ceil(length / 3.3))
+    shadow(
+      samples.map((p) => p.toArray()),
+      2 * radius,
+    )
+    const axis = new THREE.Vector3(0, 0, 1)
+    samples.forEach((p, i) => {
+      if (!i) return
+      const q = new THREE.Quaternion().setFromUnitVectors(
+        axis,
+        path.getTangentAt(i / (samples.length - 1)),
+      )
+      const clamp = new THREE.TorusGeometry(radius, 0.046, 5, 16)
+      clamp.applyQuaternion(q).translate(p.x, p.y, p.z)
+      add(clamp, i % 3 ? ivory : accent, i % 3 ? 'shell' : 'light')
+      if (i % 3 === 1 && p.y > 2 && i > 1) {
+        // Offset the footings at crossovers to clear the lower rides.
+        const x = p.x + (offsets[i] || 0)
+        rod([x, 0, p.z], p.toArray(), 0.14, steel)
+        cylinder([x, 0.26, p.z], 0.27, 0.54, dark, 'shell', 0.43, 10)
+        shade(x, p.z, 1.5)
+      }
+      shade(p.x + p.y * 0.23, p.z + p.y * 0.17, 2 + p.y * 0.12, 0.25)
+    })
+    const lip = samples.at(-1)
+    const forward = path.getTangentAt(1)
+    const inside = lip.clone().addScaledVector(forward, -0.14)
+    const outlet = new THREE.CircleGeometry(radius, 16)
+    outlet.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(axis, forward))
+    add(outlet.translate(inside.x, inside.y, inside.z), '#073a53')
+    const stream = [inside.toArray()]
+    for (let j = 1; j <= 6; j++) {
+      const p = lip.clone().addScaledVector(forward, j * 0.17)
+      p.y -= 0.18 + 0.01 * j * j
+      stream.push(p.toArray())
+    }
+    add(new THREE.TubeGeometry(curve(stream), 7, radius * 0.53, 10), '#10cdda', 'pool')
+    const [x, , z] = stream[4]
+    ring([x, 0.12, z], 0.68, 0.043, ice, 'light')
+    for (let j = 0; j < 15; j++) {
+      const a = j * 2.4,
+        r = 0.46 + 0.18 * Math.sin(j)
+      add(
+        new THREE.IcosahedronGeometry(0.062 + 0.026 * Math.cos(j), 0).translate(
+          x + r * Math.sin(a),
+          0.21 + 0.13 * Math.sin(j * 4),
+          z + r * Math.cos(a),
+        ),
+        ice,
+        'light',
+      )
+    }
+  }
+
+  slide(
+    [
+      [-11.8, 18.05, -7],
+      [-7, 17.8, -10],
+      [-6, 17, -15],
+      [-11, 15.7, -19.5],
+      [-20, 14.8, -18],
+      [-26, 13, -13],
+      [-27, 11, -5],
+      [-25.2, 9.8, 1.8],
+      [-20, 8, 5.7],
+      [-11, 7.25, 4.8],
+      [-7.9, 6.6, 1.9],
+      [-8.2, 5.5, -1.6],
+      [-13, 4.2, -2],
+      [-15, 3.6, 1],
+      [-15, 1.8, 5.9],
+      [-16, 0.55, 8.2],
+    ],
+    '#fa147c',
+    pink,
+    0.81,
+    { 13: -2.3, 16: -3.9 },
+  )
+
+  slide(
+    [
+      [-16, 14.85, -7],
+      [-21, 14.2, -4],
+      [-18, 13, 1],
+      [-12, 12.2, 1.5],
+      [-8, 11.5, -3],
+      [-10, 10.5, -11],
+      [-16, 9.3, -14],
+      [-21, 8.5, -12],
+      [-23, 7, -6],
+      [-21.5, 5.2, 0],
+      [-18.8, 2.3, 6],
+      [-19, 1, 8.8],
+      [-19, 0.57, 10.7],
+    ],
+    '#009efb',
+    azure,
+    0.73,
+    { 7: -2.35 },
+  )
+
+  slide(
+    [
+      [-15, 11.55, -8],
+      [-18.9, 11, -11.5],
+      [-24, 9.1, -12],
+      [-26.5, 8, -7],
+      [-26, 6.8, 0.3],
+      [-23.2, 4.3, 3.8],
+      [-22, 1.72, 7.2],
+      [-22, 0.5, 10],
+    ],
+    '#ff9f13',
+    '#ffbf3e',
+    0.67,
+  )
+}
+
+export function waveStage({ rail, rod, box, cylinder, shade, shadow }) {
+  shade(0, -4, 8)
+  shadow(
+    [
+      [-4, 2.7, -4.35],
+      [4, 2.7, -4.35],
+    ],
+    3.25,
+  )
+  box([0, 1.3, -4.35], [10.6, 2.7, 3.2], glass, 0, 'lacquer')
+  box([0, 2.7, -4.35], [10.9, 0.24, 3.35], ivory)
+  for (let i = -5; i <= 5; i++) {
+    box([i, 0.96, -2.6], [0.13, 1.82, 0.15], azure, 0, 'light')
+  }
+  for (let j = 0; j < 4; j++) {
+    const path = Array.from({ length: 33 }, (_, i) => {
+      const a = (Math.PI * i) / 32
+      return [(6.25 - j * 0.31) * Math.cos(a), (6.4 - j * 0.93) * Math.sin(a), -1.75 - j * 1.19]
+    })
+    rail(path, 0.22, ivory)
+    rail(
+      path.map(([x, y, z]) => [x, y, z + 0.21]),
+      0.091,
+      j % 2 ? pink : ice,
+      'light',
+    )
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const x = side * (5.6 + 0.4 * i),
+        z = 0.4 + i * 1.52
+      cylinder([x, 0.22, z], 0.24, 0.44, ivory, 'shell', 0.32, 10)
+      const coords = [
+        [x, 0.42, z],
+        [x - side * 0.42, 1.52, z + 0.25],
+        [x - side * 1.29, 1.9, z + 0.56],
+        [x - side * 2.05, 1.44, z + 0.78],
+        [x - side * 2.74, 0.07, z + 1],
+      ]
+      rail(coords, 0.043, ice, 'light')
+    }
+    rod([side * 5.2, 0, -5.6], [side * 4.2, 2.8, -5.6], 0.22, steel)
+  }
+}
+
+// Curved hotel overlooking the rear edge of the lagoon.
+export function hotel({ add, rail, rod, shade, shadow }) {
+  const arc = (r, a) => [3 + r * Math.sin(a), 3 - r * Math.cos(a)]
+  const wall = (r, y, a, b) =>
+    Array.from({ length: 40 }, (_, i) => {
+      const [x, z] = arc(r, a + ((b - a) * i) / 39)
+      return [x, y, z]
+    })
+  for (let i = 0; i < 5; i++) {
+    const y = 1.63 * i,
+      a = -0.58 + i * 0.056,
+      b = 0.63 - i * 0.095
+    const edge = wall(24, y, a, b)
+    shadow(edge, 6.4)
+    add(
+      ribbon(
+        edge.map(([x, , z]) => [x, z]),
+        6.5,
+        y + 0.17,
+        false,
+      ),
+      ivory,
+    )
+    rail(wall(20.75, y, a, b), 0.19, ivory)
+    rail(wall(20.75, y + 0.17, a, b), 0.045, i === 4 ? pink : ice, 'light')
+    rail(wall(27.25, y, a, b), 0.18, ivory)
+    for (const q of [a, b]) {
+      const [x, z] = arc(24, q)
+      add(new THREE.BoxGeometry(0.22, 0.34, 6.5).rotateY(-q).translate(x, y, z), ivory)
+    }
+    if (i === 4) {
+      add(
+        ribbon(
+          edge.slice(3, -3).map(([x, , z]) => [x, z]),
+          4,
+          y + 0.2,
+          false,
+        ),
+        '#0db4d1',
+        'pool',
+      )
+      break
+    }
+    for (let j = 0; j < 24; j++) {
+      const alpha = a + ((b - a) * (j + 0.5)) / 24
+      const [x, z] = arc(23.9, alpha)
+      add(
+        new THREE.BoxGeometry((b - a) * 1.14, 1.58, 4.8).rotateY(-alpha).translate(x, y + 0.84, z),
+        glass,
+        'lacquer',
+      )
+      const [px, pz] = arc(21.45, alpha)
+      rod([px, y, pz], [px, y + 1.65, pz], 0.058, ivory)
+      if (!i) shade(px, pz, 4, 0.24)
+    }
+  }
+}
