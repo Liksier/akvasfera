@@ -180,7 +180,8 @@ function relaxation({ add, box, rod, shade, shadow, cylinder, rail }, beachGuest
     const a = j * 0.203
     beach(19.3 * Math.sin(a), 11 + 15 * Math.cos(a), Math.PI + a, j % 3 ? '#1ac2c9' : '#ff764b')
   }
-  for (let j = 0; j < 4; j++) beach(-28.1 + j * 1.7, 7.4 + j * 3.18, 2.04, j % 2 ? '#ff915e' : ivory)
+  for (let j = 0; j < 4; j++)
+    beach(-28.1 + j * 1.7, 7.4 + j * 3.18, 2.04, j % 2 ? '#ff915e' : ivory)
   for (let j = 0; j < 3; j++) beach(12.6 + j * 4.2, 16 - j * 0.33, -1.7, '#fba255')
 }
 
@@ -247,6 +248,7 @@ export default function Park({ world, view }) {
     deck.current.emissiveIntensity = n * 0.62
     shell.current.color.setRGB(1 - n * 0.71, 1 - n * 0.48, 1 - n * 0.22)
     halo.current.opacity = n * 0.17
+    halo.current.visible = n > 0.01
   })
   useEffect(
     () => () => {
@@ -285,8 +287,8 @@ export default function Park({ world, view }) {
         />
       </mesh>
       <PoolWater world={world} geometry={park.pool} />
-      <Palms trees={park.trees} />
-      <Cabanas selected={view?.zone === 2 ? view.place : null} />
+      <Palms trees={park.trees} distant={!view} />
+      <Cabanas selected={view?.place} distant={view?.zone !== 2} />
       <Model data={park.guests} />
       <Swimmers />
       <Tower view={view} />

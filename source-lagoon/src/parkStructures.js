@@ -38,7 +38,10 @@ export function towerFrame({ add, cylinder, ring, rod, shade, shadow }) {
     cylinder(at(y - 0.178), 3.67, 0.35, ivory, 'shell', 3.48, 60)
     ring(at(y - 0.23), 3.613, 0.054, accent, 'light')
     // A hollow spandrel keeps the window sill outside the floor surface.
-    add(new THREE.CylinderGeometry(3.51, 3.51, 0.413, 60, 1, true).translate(...at(y + 0.208)), dark)
+    add(
+      new THREE.CylinderGeometry(3.51, 3.51, 0.413, 60, 1, true).translate(...at(y + 0.208)),
+      dark,
+    )
     ring(at(y + 0.438), 3.47, 0.033, steel)
     for (let n = 0; n < 12; n++) {
       const a = ((n + 0.5) * TAU) / 12 + angle
@@ -68,7 +71,8 @@ function launchPort(add, { center, direction, radius, color, accent }) {
       const pos = shape.attributes.position
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i)
-        if (pos.getZ(i) < wall + 0.1) pos.setZ(i, pos.getZ(i) + Math.sqrt(wall * wall - x * x) - wall)
+        if (pos.getZ(i) < wall + 0.1)
+          pos.setZ(i, pos.getZ(i) + Math.sqrt(wall * wall - x * x) - wall)
       }
       shape.computeVertexNormals()
     }
@@ -117,14 +121,14 @@ function launchPort(add, { center, direction, radius, color, accent }) {
 export function buildSupport({ add, cylinder, ring, shade }, bearing) {
   const { x, y, z } = bearing.top
   cylinder([x, y / 2, z], columnRadius, y, steel, 'shell', columnRadius, 14)
-  add(new THREE.SphereGeometry(bearingRadius, 16, 10).translate(x, y, z), dark)
+  add(new THREE.SphereGeometry(bearingRadius, 10, 6).translate(x, y, z), dark)
   cylinder([x, 0.26, z], 0.25, 0.52, dark, 'shell', 0.41, 16)
   ring([x, 0.48, z], 0.253, 0.018, ice, 'light')
   shade(x, z, 1.5)
 }
 
 export function tubeWall({ path, count, radius }) {
-  return new THREE.TubeGeometry(path, count * 15, radius, 24)
+  return new THREE.TubeGeometry(path, count * 9, radius, 18)
 }
 
 export function buildSlide({ add, ring, shade, shadow }, ride) {
@@ -141,8 +145,11 @@ export function buildSlide({ add, ring, shade, shadow }, ride) {
     const p = samples[i]
     const bearing = supports.find((item) => item.index === i)
     const width = bearing ? saddleWidth : bandWidth
-    const orientation = new THREE.Quaternion().setFromUnitVectors(zAxis, path.getTangentAt(i / count))
-    const hoop = new THREE.TorusGeometry(radius, width, 8, 32)
+    const orientation = new THREE.Quaternion().setFromUnitVectors(
+      zAxis,
+      path.getTangentAt(i / count),
+    )
+    const hoop = new THREE.TorusGeometry(radius, width, 6, 20)
     hoop.applyQuaternion(orientation).translate(...p.toArray())
     const glowing = !bearing && i % 3 === 0
     add(hoop, glowing ? accent : ivory, glowing ? 'light' : 'shell')

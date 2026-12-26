@@ -22,9 +22,7 @@ export function useFlight(world, onProgress) {
     world.scroll = scroll
     const sync = (trigger) => {
       // Rotating a phone changes scroll height even while Lenis is stopped.
-      const progress = world.view ? world.returnProgress : trigger.progress
-      world.progress = progress
-      onProgress(progress)
+      world.target = world.view ? world.returnProgress : trigger.progress
     }
     const trigger = ScrollTrigger.create({
       trigger: '#route',
@@ -35,7 +33,10 @@ export function useFlight(world, onProgress) {
     })
     sync(trigger)
     scroll.on('scroll', ScrollTrigger.update)
-    const tick = (seconds) => scroll.raf(seconds * 1000)
+    const tick = (seconds) => {
+      scroll.raf(seconds * 1000)
+      world.paint?.(seconds, onProgress)
+    }
     gsap.ticker.add(tick)
     return () => {
       trigger.kill()
@@ -136,11 +137,14 @@ export default function CameraRig({ world, visit }) {
       lerp(76, 73 + mobile * 3, smoothstep(0.3, 0.46, p)) -
       10 * smoothstep(0.85, 1, p) +
       state.velocity * 9 * (1 - smoothstep(0.31, 0.4, p))
-    camera.fov = frameInspection(world, state, dt, mobile, baseFov)
+    const fov = frameInspection(world, state, dt, mobile, baseFov)
+    if (Math.abs(fov - camera.fov) > 0.001) {
+      camera.fov = fov
+      camera.updateProjectionMatrix()
+    }
     camera.position.copy(eye)
     camera.lookAt(look)
     camera.rotateZ(0.009 * Math.sin(t * 0.61) * (1 - smoothstep(0.3, 0.36, p)))
-    camera.updateProjectionMatrix()
     world.speed = lerp(72, 96, smoothstep(0, 0.23, p)) + state.velocity * 46
     world.height = eye.y
   }, -2)

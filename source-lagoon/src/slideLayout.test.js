@@ -28,13 +28,16 @@ const buildings = mesh((site) => {
 })
 const windows = new CylinderGeometry(towerWall, towerWall, 19.65, 60, 1, true).translate(-14, 10.3, -6)
 const palm = palmGeometry()
-for (const g of [palm, windows, ...walls]) g.boundsTree = new MeshBVH(g)
+const distantPalm = palmGeometry(true)
+for (const g of [palm, distantPalm, windows, ...walls]) g.boundsTree = new MeshBVH(g)
 
 function clearOfPark(geometry, label) {
   assert.ok(!hits(geometry, buildings), label + ' hits a building or tower frame')
-  trees.forEach((tree, i) =>
-    assert.ok(!hits(geometry, palm, palmMatrix(tree, i)), label + ' hits palm ' + i),
-  )
+  trees.forEach((tree, i) => {
+    const transform = palmMatrix(tree, i)
+    assert.ok(!hits(geometry, palm, transform), label + ' hits palm ' + i)
+    assert.ok(!hits(geometry, distantPalm, transform), label + ' hits distant palm ' + i)
+  })
 }
 
 for (const [i, ride] of paths.entries()) {

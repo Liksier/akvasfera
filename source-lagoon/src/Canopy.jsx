@@ -29,8 +29,8 @@ function makeCanopy() {
         .clone()
         .addScaledVector(forward, span * t)
         .addScaledVector(top, 1.08 * Math.sin(t * Math.PI) - drop * t * t)
-    for (let k = 0; k < 25; k++) {
-      const t = k / 24,
+    for (let k = 0; k <= 12; k++) {
+      const t = k / 12,
         root = stem(t)
       const w = (1 - t) * 0.048 + 0.009
       const i = vertex(root.clone().addScaledVector(lateral, -w), green)
@@ -44,8 +44,8 @@ function makeCanopy() {
         const tip = stem(t)
         const len = (0.42 + 0.86 * Math.pow(Math.sin(t * Math.PI), 0.6)) * (0.86 + rand() * 0.34)
         const fall = 0.25 + 0.51 * rand() + 0.32 * t
-        for (let j = 0; j <= 5; j++) {
-          const u = j / 5
+        for (let j = 0; j <= 2; j++) {
+          const u = j / 2
           const p = tip
             .clone()
             .addScaledVector(forward, u * len * (0.26 + t * 0.62))
@@ -104,8 +104,8 @@ function makeCanopy() {
       new T.Color('#385632'),
       root.clone().addScaledVector(up, 1.14),
     )
-    for (let j = 0; j <= 32; j++) {
-      const f = j / 32
+    for (let j = 0; j <= 16; j++) {
+      const f = j / 16
       const pos = root
         .clone()
         .lerp(origin, f)
@@ -170,14 +170,14 @@ export default function Canopy({ world }) {
   useFrame(() => {
     group.current.children.forEach((m, i) => {
       const s = beds[i].s - world.distance
-      m.visible = s >= -12 && s <= 85
+      m.visible = s >= -12 && s <= 62
     })
   })
   return (
     <group ref={group}>
       {beds.map(({ s, geometry }) => (
         <mesh key={s} geometry={geometry}>
-          <meshStandardMaterial vertexColors roughness={0.85} side={T.DoubleSide} />
+          <meshLambertMaterial vertexColors side={T.DoubleSide} />
         </mesh>
       ))}
     </group>

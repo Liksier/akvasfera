@@ -17,6 +17,7 @@ import './visit.css'
 function App() {
   const [world] = useState(() => ({
     progress: 0,
+    target: 0,
     mode: 2,
     night: 1,
     view: null,
@@ -34,7 +35,10 @@ function App() {
       if (next && !world.view) {
         world.returnProgress = world.stage === 2 ? world.progress : stages[2].to
         if (world.stage !== 2)
-          world.scroll?.scrollTo(world.returnProgress * world.scroll.limit, { immediate: true, force: true })
+          world.scroll?.scrollTo(world.returnProgress * world.scroll.limit, {
+            immediate: true,
+            force: true,
+          })
         world.scroll?.stop()
       } else if (!next && world.view) {
         const scroll = world.scroll
@@ -74,6 +78,8 @@ function App() {
         world.stage = next
         setStage(next)
       }
+      // Only the fades need DOM updates during a flight.
+      if (next > 1) return
       const style = document.documentElement.style
       style.setProperty('--intro', 1 - MathUtils.smoothstep(p, 0.018, 0.075))
       style.setProperty('--hud', 1 - MathUtils.smoothstep(p, 0.29, 0.345))

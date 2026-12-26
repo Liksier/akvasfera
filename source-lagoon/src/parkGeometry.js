@@ -74,14 +74,16 @@ export function architecture() {
   }
   function rail(points, radius, color, finish, loop = false, sides = 6) {
     const path = curve(points, loop)
-    add(new THREE.TubeGeometry(path, Math.max(points.length, 28), radius, sides, loop), color, finish)
+    const segments = Math.max(points.length, 16)
+    add(new THREE.TubeGeometry(path, segments, radius, sides, loop), color, finish)
     if (finish === 'light' && radius > 0.05) {
-      add(new THREE.TubeGeometry(path, Math.max(points.length, 28), radius * 3, 6, loop), color, 'halo')
+      add(new THREE.TubeGeometry(path, segments, radius * 3, 5, loop), color, 'halo')
     }
   }
   function ring([x, y, z], radius, thickness, color, finish, angle = 0) {
+    const sides = radius < 0.35 ? 12 : radius < 1 ? 20 : 40
     add(
-      new THREE.TorusGeometry(radius, thickness, 6, 48)
+      new THREE.TorusGeometry(radius, thickness, thickness < 0.06 ? 4 : 6, sides)
         .rotateX(Math.PI / 2)
         .rotateZ(angle)
         .translate(x, y, z),
@@ -90,7 +92,7 @@ export function architecture() {
     )
     if (finish === 'light' && thickness > 0.06) {
       add(
-        new THREE.TorusGeometry(radius, thickness * 3.3, 6, 48)
+        new THREE.TorusGeometry(radius, thickness * 3.3, 4, sides)
           .rotateX(Math.PI / 2)
           .rotateZ(angle)
           .translate(x, y, z),
@@ -111,11 +113,13 @@ export function architecture() {
 
 // Bake small contact shadows into the deck, keeping the lights shadow-map free.
 export function deckSurface(outline) {
+  const res = matchMedia('(pointer: coarse)').matches ? 1024 : 1536
+  const density = (21 * res) / 1536
   const tile = document.createElement('canvas')
-  tile.width = tile.height = 1536
+  tile.width = tile.height = res
   const ctx = tile.getContext('2d')
-  ctx.translate(768, 768)
-  ctx.scale(21, 21)
+  ctx.translate(res / 2, res / 2)
+  ctx.scale(density, density)
   ctx.fillStyle = '#ecdac7'
   ctx.fillRect(-37, -37, 74, 74)
   ctx.strokeStyle = '#bdaa98'
@@ -142,7 +146,7 @@ export function deckSurface(outline) {
   }
   function bake() {
     ctx.resetTransform()
-    ctx.filter = 'blur(2.2px)'
+    ctx.filter = 'blur(' + (2.2 * res) / 1536 + 'px)'
     ctx.globalAlpha = 0.42
     ctx.drawImage(shadows, 0, 0)
   }
@@ -166,11 +170,11 @@ export function deckSurface(outline) {
   map.colorSpace = THREE.SRGBColorSpace
 
   const glow = document.createElement('canvas')
-  glow.width = glow.height = 768
+  glow.width = glow.height = res / 2
   const led = glow.getContext('2d')
-  led.fillRect(0, 0, 768, 768)
-  led.translate(384, 384)
-  led.scale(10.5, 10.5)
+  led.fillRect(0, 0, res / 2, res / 2)
+  led.translate(res / 4, res / 4)
+  led.scale(density / 2, density / 2)
   led.globalCompositeOperation = 'lighter'
   led.lineJoin = 'round'
   function surround(path, width, color) {

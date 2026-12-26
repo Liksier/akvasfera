@@ -38,7 +38,7 @@ export function model({ compact = false } = {}) {
     put(g.applyMatrix4(pose(p, rot)), c)
   }
   function ball(p, size, c, rot = 0, n = 12) {
-    if (compact) n = n > 12 ? 10 : 7
+    if (compact) n = n > 12 ? 8 : 6
     put(
       new T.SphereGeometry(1, n, Math.max(compact ? 4 : 6, Math.floor(n / 2)))
         .scale(...size)
@@ -64,7 +64,7 @@ export function model({ compact = false } = {}) {
   }
   function loop(p, r, t, c, rot = [Math.PI / 2, 0, 0], n = 48) {
     put(
-      new T.TorusGeometry(r, t, compact ? 5 : 6, compact ? Math.min(n, 28) : n).applyMatrix4(
+      new T.TorusGeometry(r, t, compact ? 4 : 6, compact ? Math.min(n, 20) : n).applyMatrix4(
         pose(p, rot),
       ),
       c,

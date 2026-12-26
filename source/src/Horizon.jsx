@@ -77,8 +77,8 @@ export default function Horizon({ world, noise }) {
     shader.clock.value = clock.elapsedTime
   })
   return (
-    <mesh ref={mesh} renderOrder={-1} frustumCulled={false}>
-      <sphereGeometry args={[500, 40, 24]} />
+    <mesh ref={mesh} renderOrder={20} frustumCulled={false}>
+      <sphereGeometry args={[500, 24, 14]} />
       <shaderMaterial
         side={BackSide}
         vertexShader={vertex}

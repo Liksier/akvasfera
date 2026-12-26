@@ -23,19 +23,26 @@ import Booking from './Booking'
 export function Hotspots({ portal, visible, select, view }) {
   return (
     <>
-      {zones.map(({ point, name }, index) => (
-        <Html portal={portal} key={name} eps={0.4} center position={point} zIndexRange={[8, 5]}>
-          {visible && (
+      {visible &&
+        zones.map(({ point, name }, index) => (
+          <Html portal={portal} key={name} eps={0.4} center position={point} zIndexRange={[8, 5]}>
             <button className="hotspot" onClick={() => select(index)} aria-label={name}>
               <Plus strokeWidth={2.5} size={20} />
               <span className={index === 1 ? 'pool-label' : undefined}>{name}</span>
             </button>
-          )}
-        </Html>
-      ))}
-      {cabins.map(({ x, z }, i) => (
-        <Html key={i} center portal={portal} position={[x, 3.47, z]} zIndexRange={[8, 5]} eps={0.35}>
-          {view?.zone === 2 && view.place === null && (
+          </Html>
+        ))}
+      {view?.zone === 2 &&
+        view.place === null &&
+        cabins.map(({ x, z }, i) => (
+          <Html
+            key={i}
+            center
+            portal={portal}
+            position={[x, 3.47, z]}
+            zIndexRange={[8, 5]}
+            eps={0.35}
+          >
             <button
               className="cabin-pin"
               aria-label={'Войти в беседку ' + (i + 1)}
@@ -43,9 +50,8 @@ export function Hotspots({ portal, visible, select, view }) {
             >
               {i + 1}
             </button>
-          )}
-        </Html>
-      ))}
+          </Html>
+        ))}
     </>
   )
 }
@@ -84,7 +90,9 @@ function FullscreenButton() {
     <button
       className="expand glass"
       aria-label={full ? 'Выйти из полноэкранного режима' : 'На весь экран'}
-      onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
+      onClick={() =>
+        full ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+      }
     >
       <Icon size={19} strokeWidth={1.7} />
     </button>
@@ -95,7 +103,10 @@ function Header({ mode, setMode, go, view, visit }) {
   return (
     <header className="flex justify-between items-center">
       {view ? (
-        <button className="glass park-back" onClick={() => visit(view.place == null ? null : view.zone)}>
+        <button
+          className="glass park-back"
+          onClick={() => visit(view.place == null ? null : view.zone)}
+        >
           <ArrowLeft size={17} />
           {view.place === null ? 'К зонам' : ['К башне', 'К бассейну', 'К реке'][view.zone]}
         </button>
@@ -139,8 +150,10 @@ function Instruments({ world }) {
   useEffect(() => {
     const id = setInterval(() => {
       if (!world.speed || !speed.current || !height.current) return
-      speed.current.textContent = Math.round(world.speed)
-      height.current.textContent = Math.round(world.height)
+      const kmh = String(Math.round(world.speed))
+      const metres = String(Math.round(world.height))
+      if (speed.current.textContent !== kmh) speed.current.textContent = kmh
+      if (height.current.textContent !== metres) height.current.textContent = metres
     }, 75)
     return () => clearInterval(id)
   }, [world])

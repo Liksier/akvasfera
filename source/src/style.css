@@ -674,3 +674,13 @@ footer {
     right: calc(100% + 15px);
   }
 }
+
+/* Avoid re-blurring moving WebGL pixels behind controls on touch devices. */
+@media (pointer: coarse) {
+  .glass, .hotspot span, .explore, .stage-0 .steps {
+    backdrop-filter: none;
+  }
+  .overlay .daylight, .overlay .expand, .overlay .quick-visit, .overlay .park-back {
+    background: #061e36c9;
+  }
+}

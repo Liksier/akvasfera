@@ -2,7 +2,10 @@ import * as THREE from 'three'
 import { TAU } from './parkGeometry.js'
 
 // One bent trunk and a crown of pinnae, reused at different orientations and scales.
-export function palmGeometry() {
+export function palmGeometry(distant = false) {
+  const trunk = distant ? 3 : 7
+  const fronds = distant ? 9 : 12
+  const steps = distant ? 4 : 10
   const p = [],
     colors = [],
     indices = []
@@ -10,8 +13,8 @@ export function palmGeometry() {
     p.push(x, y, z)
     colors.push(color.r, color.g, color.b)
   }
-  for (let i = 0; i <= 7; i++) {
-    const t = i / 7,
+  for (let i = 0; i <= trunk; i++) {
+    const t = i / trunk,
       r = 0.17 - 0.09 * t,
       x = t * t * 0.5
     for (let j = 0; j < 6; ++j) {
@@ -24,16 +27,16 @@ export function palmGeometry() {
         r * Math.cos(a),
         new THREE.Color(i % 2 ? '#986b4b' : '#654c35'),
       )
-      if (i < 7) indices.push(k, next, k + 6, next, next + 6, k + 6)
+      if (i < trunk) indices.push(k, next, k + 6, next, next + 6, k + 6)
     }
   }
-  for (let l = 0; l < 12; l++) {
+  for (let l = 0; l < fronds; l++) {
     const a = l * 2.4,
       length = 2.05 - l * 0.06,
       lift = 0.64 + l * 0.16
     const leaf = new THREE.Color(['#09815d', '#47ae4b', '#1d994d', '#84be4e'][l % 4])
-    for (let i = 0; i <= 10; i++) {
-      const t = i / 10,
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps,
         x = t * length,
         y = 3.4 + lift * t - 1.9 * t * t
       const w = 0.02 + Math.sin(Math.PI * t) ** 0.7 * (i % 2 ? 0.43 : 0.21)
@@ -47,7 +50,7 @@ export function palmGeometry() {
           leaf.clone().multiplyScalar((side ? 0.6 : 1.1) * (0.5 + t)),
         )
       }
-      if (i < 10)
+      if (i < steps)
         indices.push(k, k + 3, k + 1, k + 1, k + 3, k + 4, k + 1, k + 4, k + 2, k + 2, k + 4, k + 5)
     }
   }
