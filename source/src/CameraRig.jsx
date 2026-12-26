@@ -4,7 +4,8 @@ import { Vector3, MathUtils } from 'three'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { curve, tube, trackLength, startAt, zones } from './route'
+import { curve, tube, trackLength, startAt } from './route'
+import { frameInspection, useInspectionInput } from './inspection'
 
 gsap.registerPlugin(ScrollTrigger)
 gsap.ticker.lagSmoothing(0)
@@ -18,6 +19,7 @@ export function useFlight(world, onProgress) {
   useEffect(() => {
     const scroll = new Lenis({ lerp: 0.095, wheelMultiplier: 0.85, anchors: false })
     lenis.current = scroll
+    world.scroll = scroll
     const sync = ({ progress }) => {
       world.progress = progress
       onProgress(progress)
@@ -78,7 +80,8 @@ const focus = curve([
 ])
 const times = [0.35, 0.38, 0.43, 0.5, 0.535, 0.585, 0.63, 0.68, 0.745, 0.79, 0.85, 0.915, 1]
 
-export default function CameraRig({ world }) {
+export default function CameraRig({ world, visit }) {
+  useInspectionInput(world, visit)
   const state = useMemo(
     () => ({
       look: new Vector3(),
@@ -127,23 +130,14 @@ export default function CameraRig({ world }) {
     const bob = 1 - smoothstep(0.25, 0.35, p)
     eye.y += Math.sin(0.83 * t) * 0.052 * bob
     eye.x += Math.sin(0.52 * t) * 0.054 * bob
-    if (world.selected !== null) {
-      const zone = zones[world.selected]
-      state.focusEye.fromArray(zone.eye)
-      state.focusTarget.fromArray(zone.target)
-      state.focusTarget.x -= 5.5 * (1 - mobile)
-      state.focusTarget.y -= 5 * mobile
-    }
-    state.blend = damp(state.blend, world.selected === null ? 0 : 1, 4.4, dt)
-    eye.lerp(state.focusEye, state.blend)
-    look.lerp(state.focusTarget, state.blend)
-    camera.position.copy(eye)
-    camera.lookAt(look)
-    camera.rotateZ(0.009 * Math.sin(t * 0.61) * (1 - smoothstep(0.3, 0.36, p)))
-    camera.fov =
+    const baseFov =
       lerp(76, 73 + mobile * 3, smoothstep(0.3, 0.46, p)) -
       10 * smoothstep(0.85, 1, p) +
       state.velocity * 9 * (1 - smoothstep(0.31, 0.4, p))
+    camera.fov = frameInspection(world, state, dt, mobile, baseFov)
+    camera.position.copy(eye)
+    camera.lookAt(look)
+    camera.rotateZ(0.009 * Math.sin(t * 0.61) * (1 - smoothstep(0.3, 0.36, p)))
     camera.updateProjectionMatrix()
     world.speed = lerp(72, 96, smoothstep(0, 0.23, p)) + state.velocity * 46
     world.height = eye.y

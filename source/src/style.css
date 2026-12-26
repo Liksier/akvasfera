@@ -406,7 +406,6 @@ footer {
   bottom: var(--gap);
   transform: translateX(-50%);
 }
-.zone-panel,
 .booking {
   position: absolute;
   top: 50%;
@@ -421,37 +420,6 @@ footer {
     translate: 0 15px;
   }
 }
-.zone-panel {
-  background: #02142ce0;
-  padding: 30px;
-  border-radius: 24px;
-  pointer-events: auto;
-}
-.zone-panel h2 {
-  font-size: 24px;
-  line-height: 1.2;
-  font-weight: 800;
-  padding-right: 24px;
-}
-.zone-panel p {
-  margin: 20px 0;
-  color: #dcf3ff;
-}
-.zone-panel dt {
-  font-size: 12px;
-  color: #c3d0e7;
-}
-.zone-panel dd {
-  font-weight: 750;
-  color: var(--aqua);
-  font-size: 20px;
-}
-.close {
-  position: absolute;
-  top: 14px;
-  right: 12px;
-  border-radius: 50%;
-}
 @media (max-width: 900px) {
   .daylight button {
     padding: 0 12px;
@@ -459,7 +427,6 @@ footer {
   .steps button {
     gap: 9px;
   }
-  .zone-panel,
   .booking {
     left: 4.5vw;
     width: min(410px, calc(100vw - 128px));
@@ -585,33 +552,12 @@ footer {
   .bars i {
     width: 1.5px;
   }
-  .booking,
-  .zone-panel {
-    left: 5vw;
-    width: 90vw;
-  }
   .booking {
+    width: 90vw;
     max-width: 410px;
     left: 50%;
     transform: translate(-50%, -50%);
     --booking-height: calc(100dvh - 202px);
-  }
-  .zone-panel {
-    top: auto;
-    bottom: 12%;
-    transform: none;
-    padding: 21px;
-  }
-  .zone-panel h2 {
-    font-size: 20px;
-  }
-  .zone-panel p {
-    font-size: 14px;
-    margin: 12px 0;
-  }
-  .close {
-    top: 8px;
-    right: 8px;
   }
   .stage-3 .steps,
   .stage-2 .steps {
@@ -677,7 +623,6 @@ footer {
   .steps {
     --step: 48px;
   }
-  .zone-panel,
   .booking {
     width: min(410px, 70vw);
     left: 4.5vw;

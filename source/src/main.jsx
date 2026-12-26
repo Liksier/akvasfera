@@ -1,32 +1,50 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MathUtils, Vector3 } from 'three'
 import { useFlight } from './CameraRig'
 import Scene from './Scene'
+import { neutral } from './inspection'
+import { parseViewHash, viewHash } from './places'
+import { stages } from './route'
 import OverlayUI from './OverlayUI'
 import '@fontsource-variable/unbounded'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/space-grotesk'
 import 'lenis/dist/lenis.css'
 import './style.css'
+import './visit.css'
 
 function App() {
   const [world] = useState(() => ({
     progress: 0,
     mode: 2,
     night: 1,
-    selected: null,
+    view: null,
+    lens: neutral(),
     tangent: new Vector3(),
     distance: 5,
     stage: 0,
   }))
   const [mode, setMode] = useState(2)
   const [stage, setStage] = useState(0)
-  const [selected, setSelected] = useState(null)
-  const select = useCallback(
-    (index) => {
-      world.selected = index
-      setSelected(index)
+  const [view, setView] = useState(null)
+  const visit = useCallback(
+    (zone, place = null, outside = false) => {
+      const next = zone == null ? null : { zone, place, outside }
+      if (next) {
+        if (world.stage !== 2)
+          world.scroll?.scrollTo(stages[2].to * world.scroll.limit, { immediate: true, force: true })
+        world.scroll?.stop()
+      } else world.scroll?.start()
+      world.view = next
+      world.lens = neutral()
+      setView(next)
+      // Keep a shareable link without adding a history entry for every floor.
+      if (location.protocol !== 'file:' && (next || parseViewHash(location.hash))) {
+        const url = new URL(location.href)
+        url.hash = next ? viewHash(next) : ''
+        if (url.hash !== location.hash) history.replaceState(history.state, '', url)
+      }
     },
     [world],
   )
@@ -50,7 +68,7 @@ function App() {
         world.stage = next
         setStage(next)
       }
-      if (world.selected !== null && (next !== 2 || Math.abs(world.openedAt - p) > 0.012)) select(null)
+      if (world.view && (next === 0 || next === 3)) visit(null)
       const style = document.documentElement.style
       style.setProperty('--intro', 1 - MathUtils.smoothstep(p, 0.018, 0.075))
       style.setProperty('--hud', 1 - MathUtils.smoothstep(p, 0.29, 0.345))
@@ -59,23 +77,29 @@ function App() {
         MathUtils.smoothstep(p, 0.35, 0.427) * (1 - MathUtils.smoothstep(p, 0.565, 0.65)),
       )
     },
-    [world, select, changeMode],
+    [world, visit, changeMode],
   )
   const jump = useFlight(world, progress)
+  useEffect(() => {
+    const openLink = () => {
+      const target = parseViewHash(location.hash)
+      if (target) visit(target.zone, target.place, target.outside)
+      else if (world.view) visit(null)
+    }
+    openLink()
+    window.addEventListener('hashchange', openLink)
+    return () => window.removeEventListener('hashchange', openLink)
+  }, [world, visit])
   function go(to) {
-    select(null)
+    visit(null)
     jump(to)
-  }
-  function openZone(index) {
-    world.openedAt = world.progress
-    select(index)
   }
   return (
     <main id="route">
-      <div className="viewport">
-        <Scene world={world} hotspots={stage === 2 && selected === null} select={openZone} />
+      <div className={view ? 'viewport inspecting' : 'viewport'}>
+        <Scene world={world} hotspots={stage === 2 && !view} view={view} visit={visit} />
         <OverlayUI
-          {...{ world, stage, go, mode, selected, select }}
+          {...{ world, stage, go, mode, view, visit }}
           setMode={(value) => {
             world.previousMode = undefined
             changeMode(value)

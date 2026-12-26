@@ -5,6 +5,12 @@ import { architecture, curve, deckSurface, ground, oval, ribbon, TAU } from './p
 import { azure, extremeTower, hotel, ice, ivory, pink, waveStage } from './parkStructures'
 import Palms from './Palms'
 import PoolWater from './PoolWater'
+import { cabins, localToWorld } from './places'
+import Cabanas from './Cabanas'
+import Swimmers, { guest } from './Guests'
+import Model from './Model'
+import { model } from './model'
+import Tower from './Tower'
 
 const teak = '#b88057'
 const lagoon = [
@@ -100,37 +106,11 @@ function pools({ add, rail, ring, surround }) {
   }
 }
 
-function relaxation({ add, box, rod, shade, shadow, cylinder, rail }) {
-  function cabana(x, z, a) {
-    const local = (u, h, v) => [
-      x + Math.cos(a) * u + Math.sin(a) * v,
-      h,
-      z + Math.cos(a) * v - Math.sin(a) * u,
-    ]
+function relaxation({ add, box, rod, shade, shadow, cylinder, rail }, beachGuests) {
+  for (const { x, z, angle } of cabins) {
     shade(x, z, 4)
-    shadow([local(-0.7, 2.8, 0), local(0.7, 2.8, 0)], 3.5)
-    box(local(0, 0.16, 0), [3.82, 0.33, 3.43], teak, a)
-    box(local(0, 0.57, 0.16), [2.97, 0.45, 2.3], ivory, a)
-    for (const i of [-1, 1]) {
-      box(local(i * 0.74, 0.92, -0.49), [1.31, 0.22, 0.77], azure, a, 'lacquer')
-      for (const j of [-1, 1]) {
-        box(local(i * 1.6, 1.48, j * 1.23), [0.16, 2.8, 0.16], teak, a)
-      }
-      box(local(i * 1.6, 1.5, -0.8), [0.23, 2.4, 0.9], ivory, a)
-    }
-    box(local(0, 2.8, 0), [4, 0.18, 3.65], ivory, a)
-    box(local(0, 2.94, 0), [3.54, 0.13, 3.4], teak, a)
-    for (let j = -5; j <= 5; j++) {
-      box(local(j * 0.332, 3.051, 0), [0.125, 0.094, 3.45], ivory, a)
-    }
-    box(local(0, 2.69, 1.78), [3.88, 0.065, 0.045], ice, a, 'light')
+    shadow([localToWorld(x, z, angle, -0.7, 2.8, 0), localToWorld(x, z, angle, 0.7, 2.8, 0)], 3.5)
   }
-  cabana(15.7, -9.65, -0.47)
-  cabana(21, -8.63, 0.6)
-  cabana(21.3, -3, 1.52)
-  cabana(13.6, -4, -1.5)
-  cabana(17, 5.52, -0.51)
-  cabana(21, 4.7, 0.42)
   for (let i = -8; i <= 8; i++) {
     box([18.3, 0.36 - i * i * 0.003, i * 0.46 - 15.7], [2.3, 0.23, 0.43], teak)
     for (const side of [-1, 1]) {
@@ -149,6 +129,17 @@ function relaxation({ add, box, rod, shade, shadow, cylinder, rail }) {
       0.058,
       ivory,
     )
+  let bed = 0
+  const guests = new Map([
+    [2, 2],
+    [5, 4],
+    [9, 1],
+    [11, 0],
+    [14, 3],
+    [16, 2],
+    [20, 4],
+    [27, 3],
+  ])
   function beach(x, z, a, color) {
     const cos = Math.cos(a),
       sin = Math.sin(a)
@@ -157,6 +148,10 @@ function relaxation({ add, box, rod, shade, shadow, cylinder, rail }) {
       const u = x + side * 0.73 * cos,
         v = z - side * 0.73 * sin
       shade(u, v, 1.44)
+      const person = guests.get(bed++)
+      if (person !== undefined) {
+        beachGuests.at([u, 0.492, v], a, () => guest(beachGuests, person, 'lie'))
+      }
       box([u, 0.2, v], [0.9, 0.25, 2.15], ivory, a)
       box([u, 0.34, v], [0.71, 0.079, 2.03], color, a)
       add(
@@ -218,7 +213,8 @@ function createPark() {
   extremeTower(site)
   waveStage(site)
   hotel(site)
-  relaxation(site)
+  const beachGuests = model({ compact: true })
+  relaxation(site, beachGuests)
   const trees = []
   function palm(x, z, size) {
     shade(x, z, 2.5 * size)
@@ -266,10 +262,10 @@ function createPark() {
     palm(x - 0.86, z + 0.97, 0.47)
   })
   bake()
-  return { ...site.assemble(), map, emissive, deck, trees }
+  return { ...site.assemble(), map, emissive, deck, trees, guests: beachGuests.finish() }
 }
 
-export default function Park({ world }) {
+export default function Park({ world, view }) {
   const park = useMemo(createPark, [])
   const lights = useRef()
   const deck = useRef()
@@ -321,6 +317,10 @@ export default function Park({ world }) {
       </mesh>
       <PoolWater world={world} geometry={park.pool} />
       <Palms trees={park.trees} />
+      <Cabanas selected={view?.zone === 2 ? view.place : null} />
+      <Model data={park.guests} />
+      <Swimmers />
+      <Tower view={view} />
     </group>
   )
 }

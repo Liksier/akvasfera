@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { floors } from './places'
 import { TAU, curve, ribbon } from './parkGeometry'
 
 export const ivory = '#fff9ef',
@@ -14,31 +15,27 @@ export function extremeTower({ add, cylinder, ring, rod, shade, shadow }) {
   const orbit = (r, y, a) => [-14 + r * Math.sin(a), y, -6 + r * Math.cos(a)]
   shade(-14, -6, 6)
   shadow([at(0), at(19.5)], 4.5)
-  cylinder(at(8.8), 1.45, 17.6, glass, 'lacquer', 2.3)
-  for (let i = 0; i < 8; i++) {
-    const a = (TAU * i) / 8
-    rod(orbit(2.8, 0, a), orbit(1.76, 17.8, a), 0.135, ivory)
-    rod(orbit(2.32, 0, a + 0.3), orbit(1.58, 17.8, a + 0.3), 0.064, azure, 'light')
-  }
-  for (const y of [1.1, 5.25, 10.8, 14.1, 17.3]) {
-    shadow([at(y - 0.2), at(y + 0.2)], 6.8)
-    cylinder(at(y), 3.42, 0.46, ivory, 'shell', 3.23)
-    cylinder(at(y - 0.32), 3.18, 0.24, dark)
-    ring(at(y - 0.18), 3.32, 0.073, y < 14 ? azure : pink, 'light')
-    ring(at(y + 0.85), 3.3, 0.045, ivory)
-    for (let i = 0; i < 12; i++) {
-      const a = (TAU * i) / 12
-      rod(orbit(3.3, y, a), orbit(3.3, y + 0.85, a), 0.045, steel)
+  // Recessed windows leave an unobstructed view from each full-height room.
+  for (const { y, accent, angle } of floors) {
+    shadow([at(y), at(y + 0.22)], 7.4)
+    cylinder(at(y - 0.178), 3.67, 0.35, ivory, 'shell', 3.48, 60)
+    ring(at(y - 0.23), 3.613, 0.054, accent, 'light')
+    // A hollow spandrel keeps the window sill outside the floor surface.
+    add(new THREE.CylinderGeometry(3.51, 3.51, 0.413, 60, 1, true).translate(...at(y + 0.208)), dark)
+    ring(at(y + 0.438), 3.47, 0.033, steel)
+    for (let n = 0; n < 12; n++) {
+      const a = ((n + 0.5) * TAU) / 12 + angle
+      rod(orbit(3.455, y + 0.21, a), orbit(3.455, y + 3.8, a), 0.054, steel)
     }
+    ring(at(y + 3.49), 3.43, 0.047, accent, 'light')
   }
-  cylinder(at(18.5), 2, 2, glass, 'lacquer')
-  cylinder(at(19.36), 4.05, 0.4, ivory, 'shell', 3.35)
-  cylinder(at(19.73), 2.25, 0.38, glass, 'lacquer', 3.85)
-  ring(at(19.52), 4.04, 0.1, ice, 'light')
-  ring(at(21.1), 3.75, 0.085, azure, 'light', 0.35)
-  ring(at(21.1), 2.76, 0.067, pink, 'light', -0.37)
-  add(new THREE.SphereGeometry(1.25, 24, 16).translate(...at(20.8)), '#04cadb', 'lacquer')
-  ring(at(20.8), 1.3, 0.05, ice, 'light', 1.1)
+  cylinder(at(20.25), 3.94, 0.34, ivory, 'shell', 3.66, 56)
+  cylinder(at(20.565), 2.25, 0.32, glass, 'lacquer', 3.76)
+  ring(at(20.37), 3.94, 0.079, ice, 'light')
+  ring(at(22), 3.75, 0.085, azure, 'light', 0.35)
+  ring(at(22), 2.76, 0.067, pink, 'light', -0.37)
+  add(new THREE.SphereGeometry(1.25, 24, 16).translate(...at(21.76)), '#04cadb', 'lacquer')
+  ring(at(21.76), 1.3, 0.05, ice, 'light', 1.1)
 
   function slide(coords, color, accent, radius, offsets = {}) {
     const path = curve(coords)
@@ -100,7 +97,7 @@ export function extremeTower({ add, cylinder, ring, rod, shade, shadow }) {
 
   slide(
     [
-      [-11.8, 18.05, -7],
+      [-10.45, 17.78, -7.56],
       [-7, 17.8, -10],
       [-6, 17, -15],
       [-11, 15.7, -19.5],
@@ -112,7 +109,7 @@ export function extremeTower({ add, cylinder, ring, rod, shade, shadow }) {
       [-11, 7.25, 4.8],
       [-7.9, 6.6, 1.9],
       [-8.2, 5.5, -1.6],
-      [-13, 4.2, -2],
+      [-13, 4.2, -1.16],
       [-15, 3.6, 1],
       [-15, 1.8, 5.9],
       [-16, 0.55, 8.2],
@@ -125,8 +122,8 @@ export function extremeTower({ add, cylinder, ring, rod, shade, shadow }) {
 
   slide(
     [
-      [-16, 14.85, -7],
-      [-21, 14.2, -4],
+      [-17.53, 13.69, -6.61],
+      [-21, 13.55, -4],
       [-18, 13, 1],
       [-12, 12.2, 1.5],
       [-8, 11.5, -3],
@@ -147,8 +144,8 @@ export function extremeTower({ add, cylinder, ring, rod, shade, shadow }) {
 
   slide(
     [
-      [-15, 11.55, -8],
-      [-18.9, 11, -11.5],
+      [-15.75, 9.56, -9.34],
+      [-18.9, 9.46, -11.5],
       [-24, 9.1, -12],
       [-26.5, 8, -7],
       [-26, 6.8, 0.3],

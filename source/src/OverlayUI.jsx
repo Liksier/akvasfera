@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { cabins } from './places'
+import VisitUI from './VisitUI'
 import { Html } from '@react-three/drei'
 import {
   Sun,
@@ -10,62 +12,41 @@ import {
   ArrowUp,
   Gauge,
   Mountain,
-  X,
+  ArrowLeft,
+  Orbit,
   Plus,
 } from 'lucide-react'
 import { stages, zones } from './route'
 import { createAmbience } from './audio'
 import Booking from './Booking'
 
-export function Hotspots({ portal, visible, select }) {
-  return zones.map(({ point, name }, index) => (
-    <Html portal={portal} key={name} eps={0.4} center position={point} zIndexRange={[8, 5]}>
-      {visible && (
-        <button className="hotspot" onClick={() => select(index)} aria-label={name}>
-          <Plus strokeWidth={2.5} size={20} />
-          <span className={index === 1 ? 'pool-label' : undefined}>{name}</span>
-        </button>
-      )}
-    </Html>
-  ))
-}
-
-function ZoneCard({ zone, close }) {
-  useEffect(() => {
-    const dismiss = (e) => {
-      if (e.key === 'Escape') close()
-    }
-    window.addEventListener('keydown', dismiss)
-    return () => window.removeEventListener('keydown', dismiss)
-  }, [close])
+export function Hotspots({ portal, visible, select, view }) {
   return (
-    <div
-      className="zone-panel glass border border-white/20 backdrop-blur-md"
-      role="region"
-      aria-label={zone.name}
-    >
-      <button autoFocus className="close" aria-label="Вернуться к зонам" onClick={close}>
-        <X size={20} />
-      </button>
-      <h2>{zone.name}</h2>
-      <p>{zone.description}</p>
-      <dl className="flex justify-between gap-3">
-        {zone.length && (
-          <div>
-            <dt>Длина {zone === zones[0] ? 'горки' : 'реки'}</dt>
-            <dd>{zone.length} м</dd>
-          </div>
-        )}
-        <div>
-          <dt>Вода</dt>
-          <dd>{zone.temp} °C</dd>
-        </div>
-        <div>
-          <dt>Глубина</dt>
-          <dd>{zone.depth} м</dd>
-        </div>
-      </dl>
-    </div>
+    <>
+      {zones.map(({ point, name }, index) => (
+        <Html portal={portal} key={name} eps={0.4} center position={point} zIndexRange={[8, 5]}>
+          {visible && (
+            <button className="hotspot" onClick={() => select(index)} aria-label={name}>
+              <Plus strokeWidth={2.5} size={20} />
+              <span className={index === 1 ? 'pool-label' : undefined}>{name}</span>
+            </button>
+          )}
+        </Html>
+      ))}
+      {cabins.map(({ x, z }, i) => (
+        <Html key={i} center portal={portal} position={[x, 3.47, z]} zIndexRange={[8, 5]} eps={0.35}>
+          {view?.zone === 2 && view.place === null && (
+            <button
+              className="cabin-pin"
+              aria-label={'Войти в беседку ' + (i + 1)}
+              onClick={() => select(2, i)}
+            >
+              {i + 1}
+            </button>
+          )}
+        </Html>
+      ))}
+    </>
   )
 }
 
@@ -110,17 +91,24 @@ function FullscreenButton() {
   )
 }
 
-function Header({ mode, setMode, go }) {
+function Header({ mode, setMode, go, view, visit }) {
   return (
     <header className="flex justify-between items-center">
-      <button
-        className="wordmark flex items-center"
-        onClick={() => go(0)}
-        aria-label="AQUASPHERE — к началу"
-      >
-        <img src={import.meta.env.BASE_URL + 'wave.svg'} alt="" width="52" height="38" />
-        AQUASPHERE
-      </button>
+      {view ? (
+        <button className="glass park-back" onClick={() => visit(view.place == null ? null : view.zone)}>
+          <ArrowLeft size={17} />
+          {view.place === null ? 'К зонам' : ['К башне', 'К бассейну', 'К реке'][view.zone]}
+        </button>
+      ) : (
+        <button
+          className="wordmark flex items-center"
+          onClick={() => go(0)}
+          aria-label="AQUASPHERE — к началу"
+        >
+          <img src={import.meta.env.BASE_URL + 'wave.svg'} alt="" width="52" height="38" />
+          AQUASPHERE
+        </button>
+      )}
       <div className="flex items-center gap-4">
         <div className="daylight glass flex" role="group" aria-label="Время суток">
           {['День', 'Закат', 'Ночь'].map((title, i) => {
@@ -177,56 +165,69 @@ function Instruments({ world }) {
   )
 }
 
-export default function OverlayUI({ world, stage, go, mode, setMode, selected, select }) {
+export default function OverlayUI({ world, stage, go, mode, setMode, view, visit }) {
   return (
     <div className={'overlay stage-' + stage}>
       <div className="shade" />
-      <Header {...{ mode, setMode, go }} />
-      {stage === 0 && (
-        <section className="intro">
-          <div className="headline">
-            <div className="eyebrow">
-              <i />
-              Этап 01 <span>/ 04</span>
+      <Header {...{ mode, setMode, go, view, visit }} />
+      {view ? (
+        <VisitUI world={world} view={view} visit={visit} />
+      ) : (
+        <>
+          {stage === 0 && (
+            <section className="intro">
+              <div className="headline">
+                <div className="eyebrow">
+                  <i />
+                  Этап 01 <span>/ 04</span>
+                </div>
+                <h1>
+                  Неоновый
+                  <br />
+                  <em>спуск</em>
+                </h1>
+              </div>
+              <Instruments world={world} />
+            </section>
+          )}
+          {stage === 1 && <h1 className="reveal">AQUASPHERE</h1>}
+          {stage === 2 && <div className="explore">Выберите зону</div>}
+          {stage === 3 && (
+            <div className="booking" data-lenis-prevent>
+              <Booking onRestart={() => go(0)} />
             </div>
-            <h1>
-              Неоновый
-              <br />
-              <em>спуск</em>
-            </h1>
-          </div>
-          <Instruments world={world} />
-        </section>
+          )}
+          <nav className="steps" aria-label="Этапы тура">
+            {stages.map(({ label, to }, i) => (
+              <button
+                onClick={() => go(to)}
+                key={label}
+                aria-current={i === stage ? 'step' : undefined}
+                aria-label={'0' + (i + 1) + ' ' + label}
+              >
+                <span>{label}</span>
+                <b>0{i + 1}</b>
+                <i />
+              </button>
+            ))}
+          </nav>
+        </>
       )}
-      {stage === 1 && <h1 className="reveal">AQUASPHERE</h1>}
-      {stage === 2 && selected !== null && (
-        <ZoneCard zone={zones[selected]} close={() => select(null)} />
-      )}
-      {stage === 2 && selected === null && <div className="explore">Выберите зону</div>}
-      {stage === 3 && (
-        <div className="booking" data-lenis-prevent>
-          <Booking onRestart={() => go(0)} />
-        </div>
-      )}
-      <nav className="steps" aria-label="Этапы тура">
-        {stages.map(({ label, to }, i) => (
-          <button
-            onClick={() => go(to)}
-            key={label}
-            aria-current={i === stage ? 'step' : undefined}
-            aria-label={'0' + (i + 1) + ' ' + label}
-          >
-            <span>{label}</span>
-            <b>0{i + 1}</b>
-            <i />
-          </button>
-        ))}
-      </nav>
-      <footer className="flex items-center justify-between">
+      <footer hidden={!!view} className="flex items-center justify-between">
         <button className="next flex items-center" onClick={() => go(stages[(stage + 1) % 4].to)}>
           <span>{stage === 3 ? <ArrowUp /> : <ArrowDown />}</span>
           {stage === 3 ? 'В начало' : 'Листайте вниз'}
         </button>
+        {stage < 2 && (
+          <button
+            className="quick-visit glass"
+            aria-label="Осмотреть парк в 3D"
+            onClick={() => go(stages[2].to)}
+          >
+            <Orbit size={18} />
+            <span>Осмотр </span>360°
+          </button>
+        )}
         <AudioButton />
       </footer>
     </div>

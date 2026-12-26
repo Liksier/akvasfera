@@ -1,3 +1,4 @@
+import { cabins } from './places'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import { useMemo, useRef } from 'react'
@@ -23,7 +24,7 @@ function lighting(ref, channel, n) {
     .lerp(night, Math.max(0, 2 * n - 1))
 }
 
-function Resort({ world, noise }) {
+function Resort({ world, noise, view }) {
   const park = useRef(),
     ambient = useRef(),
     sun = useRef(),
@@ -50,15 +51,16 @@ function Resort({ world, noise }) {
         <Lightformer intensity={5} position={[0, 5, 0]} rotation-x={Math.PI / 2} scale={[10, 8, 1]} />
         <Lightformer intensity={3} position={[3, 2, 5]} scale={[6, 4, 1]} color="#ddffff" />
       </Environment>
+      {view?.zone === 2 && view.place !== null && <CabinLight index={view.place} />}
       <Horizon world={world} noise={noise} />
       <group ref={park}>
-        <Park world={world} />
+        <Park world={world} view={view} />
       </group>
     </>
   )
 }
 
-export default function Scene({ world, hotspots, select }) {
+export default function Scene({ world, hotspots, view, visit }) {
   const noise = useMemo(makeNoise, [])
   const portal = useRef()
   return (
@@ -70,11 +72,16 @@ export default function Scene({ world, hotspots, select }) {
         gl={{ antialias: true, alpha: false }}
       >
         <color attach="background" args={['#020917']} />
-        <CameraRig world={world} />
-        <Resort world={world} noise={noise} />
+        <CameraRig world={world} visit={visit} />
+        <Resort world={world} noise={noise} view={view} />
         <Tunnel world={world} noise={noise} />
-        <Hotspots portal={portal} visible={hotspots} select={select} />
+        <Hotspots portal={portal} visible={hotspots} select={visit} view={view} />
       </Canvas>
     </>
   )
+}
+
+function CabinLight({ index }) {
+  const { x, z } = cabins[index]
+  return <pointLight color="#ffe9c0" distance={5} intensity={6.5} position={[x, 2.36, z + 0.1]} />
 }
