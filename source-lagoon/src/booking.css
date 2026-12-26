@@ -1,0 +1,176 @@
+.visit-card {
+  --ice: #51f5ff;
+  --spacing-y: clamp(10px, 2.2dvh, 18px);
+  width: min(100%, 410px);
+  max-height: var(--booking-height, max(150px, 100dvh - 152px));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: clamp(18px, 3.5dvh, 28px) clamp(16px, 5vw, 28px);
+  border-radius: 24px;
+  color: white;
+  color-scheme: dark;
+  background: linear-gradient(135deg, #10365bd9, #04162ce8 73%);
+  box-shadow:
+    inset 0 1px 0 #ffffff12,
+    0 20px 70px #01081633;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  pointer-events: auto;
+}
+
+.visit-card h2,
+.visit-card button,
+.visit-quantity,
+.visit-line,
+.visit-date {
+  display: flex;
+  align-items: center;
+}
+
+.visit-card h2 {
+  gap: 12px;
+  font-size: clamp(22px, 4dvh, 26px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.visit-card h2 svg {
+  color: var(--ice);
+  transform: rotate(-12deg);
+}
+
+.visit-date {
+  position: relative;
+  margin: var(--spacing-y) 0 calc(var(--spacing-y) * 0.4);
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #ffffff29;
+  border-radius: 13px;
+  background: #ffffff0b;
+  color: #c2d8e8;
+  font-size: 13px;
+}
+
+.visit-date time {
+  margin-left: auto;
+  color: white;
+}
+.visit-date input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.visit-date input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.visit-date input:focus-visible {
+  inset: 0 0 0 auto;
+  width: 57%;
+  padding: 0 10px;
+  background: #10365b;
+  opacity: 1;
+  border-radius: 10px;
+}
+
+.visit-line {
+  justify-content: space-between;
+  padding: calc(var(--spacing-y) * 0.55) 0;
+}
+.visit-line small {
+  display: block;
+  color: #b3c8da;
+  font-size: 13px;
+}
+.visit-quantity output {
+  width: 38px;
+  text-align: center;
+}
+
+.visit-card button {
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.visit-card :focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.visit-quantity button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #ffffff36;
+  background: #ffffff0e;
+}
+
+.visit-quantity button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.visit-quantity button:hover:enabled {
+  color: var(--ice);
+  background: #51f5ff24;
+}
+.visit-total {
+  border-top: 1px solid #ffffff26;
+  margin-top: calc(var(--spacing-y) * 0.45);
+  padding: calc(var(--spacing-y) * 0.85) 0;
+}
+
+.visit-total output {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.visit-action {
+  gap: 12px;
+  width: 100%;
+  min-height: clamp(44px, 7dvh, 52px);
+  color: #001932;
+  background: var(--ice);
+  border-radius: 14px;
+  font-weight: 800;
+}
+
+.visit-action:hover {
+  background: #a5faff;
+}
+.visit-restart {
+  gap: 8px;
+  margin: 12px auto 0;
+  font-size: 14px;
+}
+.visit-restart:hover {
+  color: var(--ice);
+}
+.visit-card p {
+  margin-top: 12px;
+  color: #a9c1d8;
+  text-align: center;
+  font-size: 12px;
+}
+
+@media (max-width: 380px) {
+  .visit-date {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .visit-date svg:first-child {
+    display: none;
+  }
+  .visit-card p {
+    font-size: 11px;
+  }
+}
