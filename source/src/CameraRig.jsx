@@ -20,7 +20,9 @@ export function useFlight(world, onProgress) {
     const scroll = new Lenis({ lerp: 0.095, wheelMultiplier: 0.85, anchors: false })
     lenis.current = scroll
     world.scroll = scroll
-    const sync = ({ progress }) => {
+    const sync = (trigger) => {
+      // Rotating a phone changes scroll height even while Lenis is stopped.
+      const progress = world.view ? world.returnProgress : trigger.progress
       world.progress = progress
       onProgress(progress)
     }

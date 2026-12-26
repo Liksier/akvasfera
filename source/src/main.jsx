@@ -31,11 +31,17 @@ function App() {
   const visit = useCallback(
     (zone, place = null, outside = false) => {
       const next = zone == null ? null : { zone, place, outside }
-      if (next) {
+      if (next && !world.view) {
+        world.returnProgress = world.stage === 2 ? world.progress : stages[2].to
         if (world.stage !== 2)
-          world.scroll?.scrollTo(stages[2].to * world.scroll.limit, { immediate: true, force: true })
+          world.scroll?.scrollTo(world.returnProgress * world.scroll.limit, { immediate: true, force: true })
         world.scroll?.stop()
-      } else world.scroll?.start()
+      } else if (!next && world.view) {
+        const scroll = world.scroll
+        scroll.start()
+        scroll.resize()
+        scroll.scrollTo(world.returnProgress * scroll.limit, { immediate: true })
+      }
       world.view = next
       world.lens = neutral()
       setView(next)
@@ -68,7 +74,6 @@ function App() {
         world.stage = next
         setStage(next)
       }
-      if (world.view && (next === 0 || next === 3)) visit(null)
       const style = document.documentElement.style
       style.setProperty('--intro', 1 - MathUtils.smoothstep(p, 0.018, 0.075))
       style.setProperty('--hud', 1 - MathUtils.smoothstep(p, 0.29, 0.345))
@@ -77,7 +82,7 @@ function App() {
         MathUtils.smoothstep(p, 0.35, 0.427) * (1 - MathUtils.smoothstep(p, 0.565, 0.65)),
       )
     },
-    [world, visit, changeMode],
+    [world, changeMode],
   )
   const jump = useFlight(world, progress)
   useEffect(() => {
