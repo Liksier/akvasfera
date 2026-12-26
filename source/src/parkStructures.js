@@ -1,6 +1,15 @@
 import * as THREE from 'three'
-import { floors } from './places'
-import { TAU, curve, ribbon } from './parkGeometry'
+import { floors } from './places.js'
+import { TAU, curve, ribbon } from './parkGeometry.js'
+import {
+  paths,
+  towerWall,
+  flangeDistance,
+  bandWidth,
+  saddleWidth,
+  columnRadius,
+  bearingRadius,
+} from './slideLayout.js'
 
 export const ivory = '#fff9ef',
   ice = '#8df9ff',
@@ -10,7 +19,15 @@ const glass = '#105379',
   steel = '#a2c7ce',
   dark = '#254a67'
 
-export function extremeTower({ add, cylinder, ring, rod, shade, shadow }) {
+export function extremeTower(site) {
+  towerFrame(site)
+  for (const ride of paths) {
+    buildSlide(site, ride)
+    for (const support of ride.supports) buildSupport(site, support)
+  }
+}
+
+export function towerFrame({ add, cylinder, ring, rod, shade, shadow }) {
   const at = (y) => [-14, y, -6]
   const orbit = (r, y, a) => [-14 + r * Math.sin(a), y, -6 + r * Math.cos(a)]
   shade(-14, -6, 6)
@@ -36,127 +53,128 @@ export function extremeTower({ add, cylinder, ring, rod, shade, shadow }) {
   ring(at(22), 2.76, 0.067, pink, 'light', -0.37)
   add(new THREE.SphereGeometry(1.25, 24, 16).translate(...at(21.76)), '#04cadb', 'lacquer')
   ring(at(21.76), 1.3, 0.05, ice, 'light', 1.1)
+}
 
-  function slide(coords, color, accent, radius, offsets = {}) {
-    const path = curve(coords)
-    const length = path.getLength()
-    add(new THREE.TubeGeometry(path, Math.ceil(length * 2), radius, 16), color, 'lacquer')
-    const samples = path.getSpacedPoints(Math.ceil(length / 3.3))
-    shadow(
-      samples.map((p) => p.toArray()),
-      2 * radius,
-    )
-    const axis = new THREE.Vector3(0, 0, 1)
-    samples.forEach((p, i) => {
-      if (!i) return
-      const q = new THREE.Quaternion().setFromUnitVectors(
-        axis,
-        path.getTangentAt(i / (samples.length - 1)),
-      )
-      const clamp = new THREE.TorusGeometry(radius, 0.046, 5, 16)
-      clamp.applyQuaternion(q).translate(p.x, p.y, p.z)
-      add(clamp, i % 3 ? ivory : accent, i % 3 ? 'shell' : 'light')
-      if (i % 3 === 1 && p.y > 2 && i > 1) {
-        // Offset the footings at crossovers to clear the lower rides.
-        const x = p.x + (offsets[i] || 0)
-        rod([x, 0, p.z], p.toArray(), 0.14, steel)
-        cylinder([x, 0.26, p.z], 0.27, 0.54, dark, 'shell', 0.43, 10)
-        shade(x, p.z, 1.5)
+const zAxis = new THREE.Vector3(0, 0, 1)
+
+// Wrap the back face of the launch housing around the cylindrical glass wall.
+// Local +Z points radially away from the tower and toward the slide.
+function launchPort(add, { center, direction, radius, color, accent }) {
+  const orientation = new THREE.Quaternion().setFromUnitVectors(zAxis, direction)
+  const foot = Math.min(0.79, radius + 0.03)
+  const wall = towerWall - 0.008
+  function mount(shape, paint, material = 'shell', curveBack = false) {
+    if (curveBack) {
+      const pos = shape.attributes.position
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i)
+        if (pos.getZ(i) < wall + 0.1) pos.setZ(i, pos.getZ(i) + Math.sqrt(wall * wall - x * x) - wall)
       }
-      shade(p.x + p.y * 0.23, p.z + p.y * 0.17, 2 + p.y * 0.12, 0.25)
-    })
-    const lip = samples.at(-1)
-    const forward = path.getTangentAt(1)
-    const inside = lip.clone().addScaledVector(forward, -0.14)
-    const outlet = new THREE.CircleGeometry(radius, 16)
-    outlet.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(axis, forward))
-    add(outlet.translate(inside.x, inside.y, inside.z), '#073a53')
-    const stream = [inside.toArray()]
-    for (let j = 1; j <= 6; j++) {
-      const p = lip.clone().addScaledVector(forward, j * 0.17)
-      p.y -= 0.18 + 0.01 * j * j
-      stream.push(p.toArray())
+      shape.computeVertexNormals()
     }
-    add(new THREE.TubeGeometry(curve(stream), 7, radius * 0.53, 10), '#10cdda', 'pool')
-    const [x, , z] = stream[4]
-    ring([x, 0.12, z], 0.68, 0.043, ice, 'light')
-    for (let j = 0; j < 15; j++) {
-      const a = j * 2.4,
-        r = 0.46 + 0.18 * Math.sin(j)
-      add(
-        new THREE.IcosahedronGeometry(0.062 + 0.026 * Math.cos(j), 0).translate(
-          x + r * Math.sin(a),
-          0.21 + 0.13 * Math.sin(j * 4),
-          z + r * Math.cos(a),
-        ),
-        ice,
-        'light',
-      )
-    }
+    add(shape.applyQuaternion(orientation).translate(...center.toArray()), paint, material)
   }
-
-  slide(
-    [
-      [-10.45, 17.78, -7.56],
-      [-7, 17.8, -10],
-      [-6, 17, -15],
-      [-11, 15.7, -19.5],
-      [-20, 14.8, -18],
-      [-26, 13, -13],
-      [-27, 11, -5],
-      [-25.2, 9.8, 1.8],
-      [-20, 8, 5.7],
-      [-11, 7.25, 4.8],
-      [-7.9, 6.6, 1.9],
-      [-8.2, 5.5, -1.6],
-      [-13, 4.2, -1.16],
-      [-15, 3.6, 1],
-      [-15, 1.8, 5.9],
-      [-16, 0.55, 8.2],
-    ],
-    '#fa147c',
-    pink,
-    0.81,
-    { 13: -2.3, 16: -3.9 },
+  const end = flangeDistance + 0.11
+  const housing = new THREE.CylinderGeometry(radius + 0.083, foot, end - wall, 40)
+    .rotateX(Math.PI / 2)
+    .translate(0, 0, (wall + end) / 2)
+  mount(housing, dark, 'shell', true)
+  mount(
+    new THREE.TorusGeometry(foot * 0.862, 0.032, 8, 40).translate(0, 0, wall - 0.01),
+    accent,
+    'light',
+    true,
   )
+  // A sealed hatch, visible from inside instead of the tube's culled back faces.
+  for (const h of [0.15, -0.105]) {
+    const mark = new THREE.Shape()
+    mark.moveTo(-0.255, h + 0.112)
+    mark.lineTo(0, h - 0.028)
+    mark.lineTo(0.255, h + 0.112)
+    mark.lineTo(0.255, h + 0.016)
+    mark.lineTo(0, h - 0.124)
+    mark.lineTo(-0.255, h + 0.016)
+    mount(
+      new THREE.ShapeGeometry(mark).rotateY(Math.PI).translate(0, 0, wall - 0.017),
+      ice,
+      'light',
+      true,
+    )
+  }
+  for (const [offset, paint, size] of [
+    [-0.23, color, 0.074],
+    [-0.08, ice, 0.028],
+    [0.085, ivory, 0.058],
+  ]) {
+    mount(
+      new THREE.TorusGeometry(radius + 0.083, size, 8, 36).translate(0, 0, flangeDistance + offset),
+      paint,
+      paint === ice ? 'light' : 'shell',
+    )
+  }
+}
 
-  slide(
-    [
-      [-17.53, 13.69, -6.61],
-      [-21, 13.55, -4],
-      [-18, 13, 1],
-      [-12, 12.2, 1.5],
-      [-8, 11.5, -3],
-      [-10, 10.5, -11],
-      [-16, 9.3, -14],
-      [-21, 8.5, -12],
-      [-23, 7, -6],
-      [-21.5, 5.2, 0],
-      [-18.8, 2.3, 6],
-      [-19, 1, 8.8],
-      [-19, 0.57, 10.7],
-    ],
-    '#009efb',
-    azure,
-    0.73,
-    { 7: -2.35 },
-  )
+export function buildSupport({ add, cylinder, ring, shade }, bearing) {
+  const { x, y, z } = bearing.top
+  cylinder([x, y / 2, z], columnRadius, y, steel, 'shell', columnRadius, 14)
+  add(new THREE.SphereGeometry(bearingRadius, 16, 10).translate(x, y, z), dark)
+  cylinder([x, 0.26, z], 0.25, 0.52, dark, 'shell', 0.41, 16)
+  ring([x, 0.48, z], 0.253, 0.018, ice, 'light')
+  shade(x, z, 1.5)
+}
 
-  slide(
-    [
-      [-15.75, 9.56, -9.34],
-      [-18.9, 9.46, -11.5],
-      [-24, 9.1, -12],
-      [-26.5, 8, -7],
-      [-26, 6.8, 0.3],
-      [-23.2, 4.3, 3.8],
-      [-22, 1.72, 7.2],
-      [-22, 0.5, 10],
-    ],
-    '#ff9f13',
-    '#ffbf3e',
-    0.67,
+export function tubeWall({ path, count, radius }) {
+  return new THREE.TubeGeometry(path, count * 15, radius, 24)
+}
+
+export function buildSlide({ add, ring, shade, shadow }, ride) {
+  const { path, radius, count, supports, color, accent } = ride
+  launchPort(add, ride)
+  // Put each band on an actual tube cross-section.
+  add(tubeWall(ride), color, 'lacquer')
+  const samples = path.getSpacedPoints(count)
+  shadow(
+    samples.map((p) => p.toArray()),
+    radius * 2,
   )
+  for (let i = 1; i <= count; i++) {
+    const p = samples[i]
+    const bearing = supports.find((item) => item.index === i)
+    const width = bearing ? saddleWidth : bandWidth
+    const orientation = new THREE.Quaternion().setFromUnitVectors(zAxis, path.getTangentAt(i / count))
+    const hoop = new THREE.TorusGeometry(radius, width, 8, 32)
+    hoop.applyQuaternion(orientation).translate(...p.toArray())
+    const glowing = !bearing && i % 3 === 0
+    add(hoop, glowing ? accent : ivory, glowing ? 'light' : 'shell')
+    shade(p.x + p.y * 0.23, p.z + p.y * 0.17, 2 + p.y * 0.12, 0.25)
+  }
+  const lip = samples.at(-1)
+  const forward = path.getTangentAt(1)
+  const outlet = new THREE.CircleGeometry(radius, 32)
+  outlet.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(zAxis, forward))
+  add(outlet.translate(...lip.toArray()), '#073a53')
+  const stream = [lip.toArray()]
+  for (let j = 1; j <= 8; j++) {
+    const p = lip.clone().addScaledVector(forward, j * 0.17)
+    p.y -= 0.12 + 0.014 * j * j
+    stream.push(p.toArray())
+  }
+  add(new THREE.TubeGeometry(curve(stream), 10, radius * 0.53, 14), '#10cdda', 'pool')
+  const [x, , z] = stream[7]
+  ring([x, 0.12, z], 0.68, 0.043, ice, 'light')
+  for (let j = 0; j < 15; j++) {
+    const a = j * 2.4,
+      r = 0.46 + 0.18 * Math.sin(j)
+    add(
+      new THREE.IcosahedronGeometry(0.062 + 0.026 * Math.cos(j), 0).translate(
+        x + r * Math.sin(a),
+        0.21 + 0.13 * Math.sin(j * 4),
+        z + r * Math.cos(a),
+      ),
+      ice,
+      'light',
+    )
+  }
 }
 
 export function waveStage({ rail, rod, box, cylinder, shade, shadow }) {

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import Model from './Model'
+import { towerWall } from './slideLayout'
 import { floors } from './places'
 import { furnishFloor } from './floors'
 
@@ -25,7 +26,7 @@ export default function Tower({ view }) {
   return (
     <>
       <mesh position={[-14, 10.3, -6]}>
-        <cylinderGeometry args={[3.44, 3.44, 19.65, 60, 1, true]} />
+        <cylinderGeometry args={[towerWall, towerWall, 19.65, 60, 1, true]} />
         <meshStandardMaterial
           color="#106492"
           roughness={0.19}

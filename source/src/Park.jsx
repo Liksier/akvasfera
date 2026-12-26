@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { architecture, curve, deckSurface, ground, oval, ribbon, TAU } from './parkGeometry'
 import { azure, extremeTower, hotel, ice, ivory, pink, waveStage } from './parkStructures'
 import Palms from './Palms'
+import { trees } from './planting'
 import PoolWater from './PoolWater'
 import { cabins, localToWorld } from './places'
 import Cabanas from './Cabanas'
@@ -215,8 +216,7 @@ function createPark() {
   hotel(site)
   const beachGuests = model({ compact: true })
   relaxation(site, beachGuests)
-  const trees = []
-  function palm(x, z, size) {
+  for (const [x, , z, size] of trees) {
     shade(x, z, 2.5 * size)
     shade(x + size * 1.8, z + size, 2.2 * size, 0.36)
     const crown = [x, 3.4 * size, z]
@@ -229,38 +229,7 @@ function createPark() {
       )
     }
     cylinder([x, 0.1, z], 0.74 * size, 0.26, '#2c9954', 'shell', 0.85 * size, 10)
-    trees.push([x, 0.16, z, size])
   }
-  for (let i = 0; i < 40; i++) {
-    const a = (TAU * (i + 0.46)) / 40
-    const r = 1.7 + Math.sin(i * 2.3) * 0.9
-    palm((34.5 - r) * Math.cos(a), (31.5 - r) * Math.sin(a), 1 + 0.32 * Math.sin(i * 5.62))
-  }
-  const groves = [
-    [-27, 3],
-    [-24, -15],
-    [-11, -19],
-    [-3, -11],
-    [6, -11],
-    [-11, 3],
-    [-10, 19],
-    [-7, -3],
-    [7, 1],
-    [13, 1],
-    [18, -1],
-    [23, 1],
-    [13, -12],
-    [11.7, 11.4],
-    [23.5, 15.3],
-    [-19, 20.5],
-    [17, 20.3],
-    [-27, -6],
-  ]
-  groves.forEach(([x, z], i) => {
-    palm(x, z, 1.24 + 0.18 * Math.sin(i))
-    palm(x + 1, z + 1.04, 0.69)
-    palm(x - 0.86, z + 0.97, 0.47)
-  })
   bake()
   return { ...site.assemble(), map, emissive, deck, trees, guests: beachGuests.finish() }
 }

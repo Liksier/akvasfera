@@ -100,7 +100,11 @@ export function architecture() {
     }
   }
   function assemble() {
-    return Object.fromEntries(Object.entries(parts).map(([key, list]) => [key, mergeGeometries(list)]))
+    return Object.fromEntries(
+      Object.entries(parts)
+        .filter(([, list]) => list.length)
+        .map(([key, list]) => [key, mergeGeometries(list)]),
+    )
   }
   return { add, box, cylinder, rod, rail, ring, assemble }
 }

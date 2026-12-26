@@ -228,11 +228,13 @@ function skyLounge(m) {
   m.box([-0.242, 0.469, -0.355], [0.31, 0.016, 0.38], blue, 0, 0.225)
   drink(m, 0.411, 0.381, -0.339, '#d64b38')
   // Brass telescope on a three-legged stand pointing out over the lagoon.
-  m.at([1.726, 0, 0.9], 0.7, () => {
+  m.at([1.48, 0, 1.45], 0.7, () => {
     for (let j = 0; j < 3; j++) {
       const a = (j * TAU) / 3
       m.bar([0, 1.124, 0], [0.483 * Math.cos(a), 0, 0.483 * Math.sin(a)], 0.041, wood, 0.027)
     }
+    m.cyl([0, 1.142, 0], 0.098, 0.139, ink)
+    m.ball([0, 1.216, 0], [0.092, 0.093, 0.093], brass)
     m.bar([0, 1.15, -0.42], [0, 1.48, 0.764], 0.087, brass, 0.165)
     m.bar([0, 1.48, 0.758], [0, 1.52, 0.88], 0.171, ink, 0.171)
     m.bar([0, 1.15, -0.4], [0, 1.1, -0.62], 0.047, ink)
