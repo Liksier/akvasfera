@@ -113,13 +113,11 @@ export function architecture() {
 
 // Bake small contact shadows into the deck, keeping the lights shadow-map free.
 export function deckSurface(outline) {
-  const res = matchMedia('(pointer: coarse)').matches ? 1024 : 1536
-  const density = (21 * res) / 1536
   const tile = document.createElement('canvas')
-  tile.width = tile.height = res
+  tile.width = tile.height = 1536
   const ctx = tile.getContext('2d')
-  ctx.translate(res / 2, res / 2)
-  ctx.scale(density, density)
+  ctx.translate(768, 768)
+  ctx.scale(21, 21)
   ctx.fillStyle = '#ecdac7'
   ctx.fillRect(-37, -37, 74, 74)
   ctx.strokeStyle = '#bdaa98'
@@ -146,7 +144,7 @@ export function deckSurface(outline) {
   }
   function bake() {
     ctx.resetTransform()
-    ctx.filter = 'blur(' + (2.2 * res) / 1536 + 'px)'
+    ctx.filter = 'blur(2.2px)'
     ctx.globalAlpha = 0.42
     ctx.drawImage(shadows, 0, 0)
   }
@@ -167,14 +165,15 @@ export function deckSurface(outline) {
     )
   }
   const map = new THREE.CanvasTexture(tile)
+  map.anisotropy = 4
   map.colorSpace = THREE.SRGBColorSpace
 
   const glow = document.createElement('canvas')
-  glow.width = glow.height = res / 2
+  glow.width = glow.height = 768
   const led = glow.getContext('2d')
-  led.fillRect(0, 0, res / 2, res / 2)
-  led.translate(res / 4, res / 4)
-  led.scale(density / 2, density / 2)
+  led.fillRect(0, 0, 768, 768)
+  led.translate(384, 384)
+  led.scale(10.5, 10.5)
   led.globalCompositeOperation = 'lighter'
   led.lineJoin = 'round'
   function surround(path, width, color) {

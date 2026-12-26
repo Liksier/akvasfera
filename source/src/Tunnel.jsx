@@ -5,11 +5,11 @@ import { tube, radius, trackLength } from './route'
 import { random } from './noise'
 import { surfaceVertex, shellFragment, waterFragment } from './tunnelShaders'
 
-const segments = 480
+const segments = 620
 const up = new THREE.Vector3(0, 1, 0)
 
 function makeSurface(isWater) {
-  const steps = isWater ? 22 : 56
+  const steps = isWater ? 44 : 96
   const geometry = isWater
     ? new THREE.PlaneGeometry(1, 1, steps, segments)
     : new THREE.TubeGeometry(tube, segments, radius, steps, false)
@@ -84,8 +84,8 @@ function Spray({ world }) {
   const { geometry, uniforms } = useMemo(() => {
     const rand = random(574)
     const geometry = new THREE.BufferGeometry()
-    const droplets = Array.from({ length: 680 }, (_, i) => {
-      const spray = i > 170,
+    const droplets = Array.from({ length: 1450 }, (_, i) => {
+      const spray = i > 380,
         sign = rand() > 0.5 ? 1 : -1
       const x = spray ? (1.6 + 2.4 * rand()) * sign : (rand() - 0.5) * 7.7
       const h = spray
@@ -187,7 +187,7 @@ export default function Tunnel({ world, noise }) {
     const start = Math.max(0, Math.floor(((world.distance - 5) * segments) / trackLength))
     for (const geometry of [shell, water]) {
       const stride = geometry.index.count / segments
-      geometry.setDrawRange(start * stride, Math.ceil((67 * segments) / trackLength) * stride)
+      geometry.setDrawRange(start * stride, Math.ceil((80 * segments) / trackLength) * stride)
     }
     for (const { current } of [glassMaterial, waterMaterial]) {
       current.uniforms.t.value = clock.elapsedTime * 0.52

@@ -1,0 +1,92 @@
+/* The ride is time-driven. Scroll distance is reserved for the park. */
+#route {
+  height: 575vh;
+}
+.ride-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 27px 9px 10px;
+  margin-top: clamp(30px, 5vh, 60px);
+  color: #032f40;
+  background: var(--aqua);
+  border: 1px solid #ffffff87;
+  box-shadow:
+    0 5px 24px #00264252,
+    inset 0 1px 0 #ffffff4d;
+  border-radius: 99px;
+  font-size: clamp(17px, 1.3vw, 22px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+.ride-start span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding-left: 2px;
+  color: var(--aqua);
+  background: #053947;
+  border-radius: 100%;
+}
+.ride-start:hover {
+  color: #032f40;
+  background: white;
+}
+.ride-start:active {
+  transform: scale(0.97);
+}
+.ride-toggle svg,
+.stage-0 .next svg {
+  animation: none;
+}
+.ride-skip {
+  padding: 12px 18px;
+}
+@media (max-width: 700px) and (min-height: 541px) {
+  .ride-start {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+  }
+}
+@media (max-height: 540px) {
+  .ride-start {
+    margin-top: 16px;
+    padding: 5px 20px 5px 6px;
+    font-size: 15px;
+    gap: 10px;
+  }
+  .ride-start span {
+    width: 33px;
+    height: 33px;
+  }
+}
+@media (max-width: 410px) {
+  .ride-toggle {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .ride-toggle span {
+    width: 32px;
+    height: 32px;
+  }
+  .ride-skip {
+    padding: 11px;
+    left: 52%;
+  }
+}
+@media (max-width: 360px) {
+  .ride-toggle span {
+    display: none;
+  }
+  .ride-toggle {
+    min-height: 42px;
+  }
+  .ride-skip {
+    left: 48%;
+  }
+}

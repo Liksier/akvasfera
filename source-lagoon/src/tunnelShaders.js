@@ -3,14 +3,11 @@ export const surfaceVertex = /* glsl */ `
   varying vec3 axis;
   varying vec3 vPos;
   varying vec3 radial;
-  varying vec2 crossSection;
   attribute vec3 tangentDir;
   void main(){
     vPos=position;
     radial=normal;
     axis=tangentDir;
-    vec3 right=normalize(cross(axis,vec3(0.,1.,0.)));
-    crossSection=vec2(dot(radial,right),dot(radial,cross(right,axis)));
     st=uv;
     gl_Position = projectionMatrix * viewMatrix * vec4(vPos, 1.);
   }
@@ -47,26 +44,30 @@ const common = /* glsl */ `
 
   float caustic(vec2 p,float phase){
     vec3 n=surface(p*.071+vec2(phase*.052,.0));
-    vec2 q=p*3.7+vec2(.57*phase,-.42*phase)+.74*n.zy;
+    vec3 b=surface(p*.128+.034*n.zy+vec2(-.026*phase,.043*phase));
+    vec2 q=p*3.7+vec2(.57*phase,-.42*phase)+.65*n.zy+.31*b.zy;
     float v=sin(q.x+sin(q.y*.8))+.73*sin(q.y+.88*cos(q.x*.9))+.51*cos(.9*q.x+q.y*.74+phase);
-    float line=max(0.,1.-abs(v)*1.52);
-    return line*line*line*line*(.63+.8*n.x);
+    return pow(max(0.,1.-abs(v)*1.52),4.)*(.63+.8*n.x);
   }
 `
 export const shellFragment =
   common +
   /* glsl */ `
-  varying vec2 crossSection;
   void main(){
     float s=st.x*lengthM;
-    float h=crossSection.y;
-    float x=crossSection.x;
+    vec3 dir=normalize(axis);
+    vec3 right=normalize(cross(dir,vec3(0.,1.,0.)));
+    vec3 up=normalize(cross(right,dir));
+    vec3 r=normalize(radial);
+    float h=dot(r,up);
+    float x=dot(r,right);
     float edge=windowDist(s,h);
     if(edge<0.)discard;
     float dist=distance(vPos,cameraPosition);
     vec2 p=vec2(s,atan(h,abs(x))*4.35);
     float bright=sunlit(s,x*4.3+h*1.6);
     float pool=1.-smoothstep(-.75,.14,h);
+    float arc=pow(1.-abs(x),2.);
     float light=bright*(.64-.24*x+.14*h)+.18+.13*h;
     float n=field(vec2(.045,.19)*p);
     float reflected=caustic(p+vec2(t*.43,0.),t);
@@ -86,12 +87,12 @@ export const shellFragment =
     color+=.14*trim+.08*exp(-abs(edge-.26)*28.);
     color*=1.-.11*exp(-abs(edge-.34)*12.);
     vec3 view=normalize(vPos-cameraPosition);
-    vec3 ray=reflect(view,normalize(radial));
+    vec3 ray=reflect(view,r);
     float gleam=pow(sat(dot(ray,normalize(vec3(-.4,.77,-.41)))),13.);
     color+=vec3(.22,.23,.22)*gleam*(.55+bright*.8);
     float soft=1.-smoothstep(.01,.38,abs(.19-h-.065*sin(.6*s)));
     color+=.085*soft*bright;
-    color+=.02*(n-.5);
+    color+=.02*(n-.5)+.015*surface(p*.74).x;
     gl_FragColor=vec4(daylight(color,bright,dist),1.);
   }
 `

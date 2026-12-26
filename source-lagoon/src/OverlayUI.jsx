@@ -13,6 +13,9 @@ import {
   Gauge,
   Mountain,
   ArrowLeft,
+  ArrowRight,
+  Play,
+  Pause,
   Orbit,
   Plus,
 } from 'lucide-react'
@@ -149,7 +152,7 @@ function Instruments({ world }) {
     height = useRef()
   useEffect(() => {
     const id = setInterval(() => {
-      if (!world.speed || !speed.current || !height.current) return
+      if (!speed.current || !height.current || world.speed == null) return
       const kmh = String(Math.round(world.speed))
       const metres = String(Math.round(world.height))
       if (speed.current.textContent !== kmh) speed.current.textContent = kmh
@@ -163,7 +166,7 @@ function Instruments({ world }) {
         <Gauge />
         <span>Скорость</span>
         <strong>
-          <b ref={speed}>72</b> км/ч
+          <b ref={speed}>0</b> км/ч
         </strong>
       </div>
       <i />
@@ -178,7 +181,20 @@ function Instruments({ world }) {
   )
 }
 
-export default function OverlayUI({ world, stage, go, mode, setMode, view, visit }) {
+export default function OverlayUI({
+  world,
+  stage,
+  go,
+  mode,
+  setMode,
+  view,
+  visit,
+  ride,
+  changeRide,
+}) {
+  const ready = ride === 'ready'
+  const riding = ride === 'playing' || ride === 'paused'
+  const paused = ride === 'paused'
   return (
     <div className={'overlay stage-' + stage}>
       <div className="shade" />
@@ -200,7 +216,16 @@ export default function OverlayUI({ world, stage, go, mode, setMode, view, visit
                   <em>спуск</em>
                 </h1>
               </div>
-              <Instruments world={world} />
+              {ready ? (
+                <button className="ride-start" onClick={() => changeRide('playing')}>
+                  <span>
+                    <Play fill="currentColor" size={18} />
+                  </span>
+                  Спуск по трубе
+                </button>
+              ) : (
+                <Instruments world={world} />
+              )}
             </section>
           )}
           {stage === 1 && <h1 className="reveal">AQUASPHERE</h1>}
@@ -227,11 +252,26 @@ export default function OverlayUI({ world, stage, go, mode, setMode, view, visit
         </>
       )}
       <footer hidden={!!view} className="flex items-center justify-between">
-        <button className="next flex items-center" onClick={() => go(stages[(stage + 1) % 4].to)}>
-          <span>{stage === 3 ? <ArrowUp /> : <ArrowDown />}</span>
-          {stage === 3 ? 'В начало' : 'Листайте вниз'}
-        </button>
-        {stage < 2 && (
+        {riding ? (
+          <>
+            <button
+              className="next ride-toggle flex items-center"
+              onClick={() => changeRide(paused ? 'playing' : 'paused')}
+            >
+              <span>{paused ? <Play fill="currentColor" /> : <Pause fill="currentColor" />}</span>
+              {paused ? 'Продолжить' : 'Пауза'}
+            </button>
+            <button className="quick-visit glass ride-skip" onClick={() => go(stages[1].to)}>
+              Пропустить
+            </button>
+          </>
+        ) : (
+          <button className="next flex items-center" onClick={() => go(stages[(stage + 1) % 4].to)}>
+            <span>{ready ? <ArrowRight /> : stage === 3 ? <ArrowUp /> : <ArrowDown />}</span>
+            {ready ? 'К парку' : stage === 3 ? 'В начало' : 'Листайте вниз'}
+          </button>
+        )}
+        {!riding && stage < 2 && (
           <button
             className="quick-visit glass"
             aria-label="Осмотреть парк в 3D"

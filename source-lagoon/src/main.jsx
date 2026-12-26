@@ -6,6 +6,7 @@ import Scene from './Scene'
 import { neutral } from './inspection'
 import { parseViewHash, viewHash } from './places'
 import { stages } from './route'
+import { panorama, toScroll } from './frameBudget'
 import OverlayUI from './OverlayUI'
 import '@fontsource-variable/unbounded'
 import '@fontsource-variable/manrope'
@@ -13,11 +14,14 @@ import '@fontsource-variable/space-grotesk'
 import 'lenis/dist/lenis.css'
 import './style.css'
 import './visit.css'
+import './ride.css'
 
 function App() {
   const [world] = useState(() => ({
     progress: 0,
     target: 0,
+    ride: 'ready',
+    rideTime: 0,
     mode: 0,
     night: 0,
     view: null,
@@ -29,13 +33,34 @@ function App() {
   const [mode, setMode] = useState(0)
   const [stage, setStage] = useState(0)
   const [view, setView] = useState(null)
+  const [ride, setRide] = useState('ready')
+  const changeRide = useCallback(
+    (next) => {
+      const scroll = world.scroll
+      world.ride = next
+      if (next === 'ready') {
+        world.rideTime = 0
+        world.target = 0
+        scroll.scrollTo(0, { immediate: true, force: true })
+        scroll.stop()
+      } else if (next === 'tour') {
+        world.target = panorama
+        world.snap = true
+        scroll.start()
+        scroll.resize()
+      }
+      setRide(next)
+    },
+    [world],
+  )
   const visit = useCallback(
     (zone, place = null, outside = false) => {
       const next = zone == null ? null : { zone, place, outside }
       if (next && !world.view) {
+        if (world.ride !== 'tour') changeRide('tour')
         world.returnProgress = world.stage === 2 ? world.progress : stages[2].to
         if (world.stage !== 2)
-          world.scroll?.scrollTo(world.returnProgress * world.scroll.limit, {
+          world.scroll?.scrollTo(toScroll(world.returnProgress) * world.scroll.limit, {
             immediate: true,
             force: true,
           })
@@ -44,7 +69,8 @@ function App() {
         const scroll = world.scroll
         scroll.start()
         scroll.resize()
-        scroll.scrollTo(world.returnProgress * scroll.limit, { immediate: true })
+        world.target = world.returnProgress
+        scroll.scrollTo(toScroll(world.returnProgress) * scroll.limit, { immediate: true })
       }
       world.view = next
       world.lens = neutral()
@@ -56,7 +82,7 @@ function App() {
         if (url.hash !== location.hash) history.replaceState(history.state, '', url)
       }
     },
-    [world],
+    [world, changeRide],
   )
   const changeMode = useCallback(
     (mode) => {
@@ -90,7 +116,7 @@ function App() {
     },
     [world, changeMode],
   )
-  const jump = useFlight(world, progress)
+  const jump = useFlight(world, progress, changeRide)
   useEffect(() => {
     const openLink = () => {
       const target = parseViewHash(location.hash)
@@ -110,7 +136,7 @@ function App() {
       <div className={view ? 'viewport inspecting' : 'viewport'}>
         <Scene world={world} hotspots={stage === 2 && !view} view={view} visit={visit} />
         <OverlayUI
-          {...{ world, stage, go, mode, view, visit }}
+          {...{ world, stage, go, mode, view, visit, ride, changeRide }}
           setMode={(value) => {
             world.previousMode = undefined
             changeMode(value)

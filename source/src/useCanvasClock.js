@@ -1,62 +1,54 @@
-import { useState } from 'react'
-import { followScroll, qualityMeter, renderScale } from './frameBudget'
+import { duration, followScroll, ridePosition, rideStep } from './frameBudget'
 
 const touch = matchMedia('(pointer: coarse)').matches
-const small = navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4
-const initial = small ? 1 : 2
-const ratio = (width, height, tier) => renderScale(width, height, devicePixelRatio, touch, tier)
 
-// Lenis, the DOM and the camera all advance on a single GSAP tick. Keep the
-// water animated at rest, without burning a full frame for every screen refresh.
+// The GSAP clock drives both the camera and the HTML overlays. No synthetic
+// scrolling, layout measurements or canvas resizes during the ride.
 export function useCanvasClock(world) {
-  const [dpr, setDpr] = useState(() => ratio(innerWidth, innerHeight, initial))
-
   function onCreated({ advance, get }) {
-    const meter = qualityMeter(initial)
     let last,
       lastActive = 0,
-      elapsed = 0,
-      active = false
-    let mode,
-      view,
-      yaw,
-      pitch,
-      zoom,
-      size,
-      tier = initial
-    world.paint = (now, updateUI) => {
-      if (document.hidden) return
-      const target = world.view ? world.returnProgress : world.target
-      const { lens } = world
+      elapsed = 0
+    let mode, view, yaw, pitch, zoom, size, motion
+    world.paint = (now, updateUI, change) => {
+      if (document.hidden) {
+        last = undefined
+        return
+      }
+      const { lens, ride } = world
       const nextSize = get().size
-      const resized = size !== nextSize
       const moving =
-        target !== world.progress ||
+        ride === 'playing' ||
+        motion !== ride ||
+        (ride === 'tour' && world.target !== world.progress) ||
         mode !== world.mode ||
         view !== world.view ||
         lens.yaw !== yaw ||
         lens.pitch !== pitch ||
         lens.zoom !== zoom ||
-        resized
+        size !== nextSize
       if (moving) lastActive = now
-      const awake = now - lastActive < 1.35
-      const dt = last == null ? 1 / 60 : now - last
-      if (dt < (awake ? 0.0105 : 0.032)) return
+      const dt = last == null || motion !== ride ? 1 / 60 : now - last
+      if (dt < (now - lastActive < 1.35 ? 0.0105 : 0.032)) return
       last = now
       mode = world.mode
       view = world.view
       yaw = lens.yaw
       pitch = lens.pitch
       zoom = lens.zoom
-      const nextTier = meter(awake && active && !resized ? dt * 1000 : 0)
-      active = awake
-      if (resized || nextTier !== tier) {
-        tier = nextTier
-        size = nextSize
-        setDpr(ratio(size.width, size.height, tier))
-      }
+      size = nextSize
+      motion = ride
       const delta = Math.min(0.12, dt)
-      const progress = followScroll(world.progress, target, delta, touch && !world.view)
+      let progress
+      if (ride === 'tour') {
+        const target = world.view ? world.returnProgress : world.target
+        progress = followScroll(world.progress, target, delta, touch && !world.view && !world.snap)
+        world.snap = false
+      } else {
+        if (ride === 'playing') world.rideTime = rideStep(world.rideTime, dt)
+        progress = ridePosition(world.rideTime)
+        if (ride === 'playing' && world.rideTime === duration) change('tour')
+      }
       if (progress !== world.progress) {
         world.progress = progress
         updateUI(progress)
@@ -67,10 +59,10 @@ export function useCanvasClock(world) {
   }
 
   return {
-    dpr,
+    dpr: [1, 2],
     onCreated,
     frameloop: 'never',
-    gl: { antialias: !touch && !small && devicePixelRatio <= 1, alpha: false },
+    gl: { antialias: true, alpha: false },
     resize: { scroll: false, debounce: { scroll: 0, resize: 90 } },
   }
 }

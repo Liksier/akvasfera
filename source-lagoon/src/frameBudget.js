@@ -1,43 +1,42 @@
-// Start conservatively on high-density screens. The pixel budget applies to
-// WebGL only. The DOM, including text and hotspots, stays at native resolution.
-const phone = [0.85, 1, 1.25, 1.5]
-const desktop = [0.8, 1, 1.5, 2]
-const pixels = [560000, 960000, 1760000, 2400000]
+// The ride owns the first half of the path. The remaining half maps to
+// the whole scroll range, so swiping back cannot drag the camera into the tube.
+export const panorama = 0.5
+export const tubeEnd = 0.35
+const descent = 12
+const reveal = 4
+export const duration = descent + reveal
+const ramp = 1.5
+const brake = 1.9
+const exitSpeed = 0.34
+const cruise = descent - ramp / 2 - ((1 - exitSpeed) * brake) / 2
 
-export function renderScale(width, height, nativeDpr, touch, tier) {
-  const limit = Math.sqrt(pixels[tier] / Math.max(1, width * height))
-  const cap = (touch ? phone : desktop)[tier]
-  return Math.min(nativeDpr, cap, Math.max(0.42, Math.floor(limit * 100) / 100))
+export const fromScroll = (value) => panorama + (1 - panorama) * value
+export const toScroll = (p) => Math.min(1, Math.max(0, (p - panorama) / (1 - panorama)))
+
+// Integral of smoothstep. Both ends of a speed ramp have zero acceleration.
+const rampDistance = (u) => u * u * u * (1 - u / 2)
+export function ridePosition(t) {
+  if (t <= 0) return 0
+  if (t >= duration) return panorama
+  if (t >= descent) {
+    const u = (t - descent) / reveal
+    // Ease into the aerial view and come to rest on the second chapter.
+    return tubeEnd + (panorama - tubeEnd) * (u + u * u * (1 - u))
+  }
+  let distance = t - ramp / 2
+  if (t < ramp) distance = ramp * rampDistance(t / ramp)
+  if (t > descent - brake)
+    distance -= (1 - exitSpeed) * brake * rampDistance((t - descent + brake) / brake)
+  return (tubeEnd * distance) / cruise
 }
 
-// Count only consecutive active frames, never the intentional idle delay.
-// Recovery takes longer than a reduction to avoid resizing back and forth.
-export function qualityMeter(initial) {
-  let tier = initial,
-    count = 0,
-    elapsed = 0,
-    good = 0
-  return (ms) => {
-    if (ms > 0 && ms < 500) {
-      count++
-      elapsed += Math.min(80, ms)
-      if (elapsed < 1000) return tier
-      const mean = elapsed / count
-      good = mean < 18.5 ? good + 1 : 0
-      if (mean > 24 && tier > 0) tier--
-      if (good >= 5 && tier < 3) {
-        tier++
-        good = 0
-      }
-    } else good = 0
-    count = elapsed = 0
-    return tier
-  }
+// Use the full elapsed interval even when a slow GPU misses frames.
+export function rideStep(t, delta) {
+  return Math.min(duration, t + Math.max(0, delta))
 }
 
 export function followScroll(current, target, seconds, touch) {
   const diff = target - current
   if (!touch || Math.abs(diff) < 0.00007) return target
-  // Native touch scrolling can deliver large, irregular steps on iOS.
   return target - diff * Math.exp(-16 * seconds)
 }

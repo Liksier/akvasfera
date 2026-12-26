@@ -807,15 +807,3 @@ footer {
     padding: 0;
   }
 }
-
-/* Avoid re-blurring moving WebGL pixels behind controls on touch devices. */
-@media (pointer: coarse) {
-  .glass, .hotspot span, .explore, .stage-0 .steps {
-    backdrop-filter: none;
-  }
-  .overlay .daylight, .overlay .expand, .overlay .quick-visit, .overlay .park-back {
-    background: #061e36c9;
-  }
-  .stage-0 .daylight, .stage-0 .quick-visit { background: #04434ecc; }
-  .stage-0 .steps { background: #04434e94; }
-}
